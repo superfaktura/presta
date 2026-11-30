@@ -1,0 +1,52 @@
+name: PHP compatibility
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  static-analysis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
+        with:
+          php-version: '8.2'
+          extensions: curl, dom, simplexml, zip
+          coverage: none
+          tools: composer:v2
+      - name: Install development tools
+        run: composer install --no-interaction --prefer-dist --no-scripts --no-plugins
+      - name: PHPStan level 9
+        run: composer analyse
+      - name: Build installable module
+        run: composer build
+
+  compatibility:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: curl, dom, pdo_sqlite
+          coverage: none
+      - name: Syntax and autoload
+        run: php tests/integration/autoload-smoke.php
+      - name: Immutable values and cross-version behavior
+        run: php tests/integration/compatibility.php
+      - name: Invoice, polling and admin regression
+        run: php tests/integration/check.php
+      - name: Actual API factory and client wiring
+        run: php tests/integration/real-client-wiring.php

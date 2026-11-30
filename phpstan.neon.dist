@@ -1,0 +1,16 @@
+parameters:
+    level: 9
+    phpVersion:
+        min: 70400
+        max: 80599
+    paths:
+        - superfaktura
+        - tools/build-module.php
+    scanFiles:
+        - tools/phpstan/prestashop.stub
+    tmpDir: .cache/phpstan
+    # PHP 7.4 has no native union types. Keep defensive runtime validation
+    # of PHPDoc unions, while still checking callers against those types.
+    treatPhpDocTypesAsCertain: false
+    parallel:
+        maximumNumberOfProcesses: 1

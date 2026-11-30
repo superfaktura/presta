@@ -1,0 +1,8 @@
+/vendor/
+/.cache/
+/phpstan.neon
+/handover/
+/dist/
+.idea/
+.vscode/
+*.iml

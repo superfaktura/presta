@@ -1,0 +1,179 @@
+<?php
+
+// Analysis-only declarations for the APIs used by this module.
+// Checked against PrestaShop 1.7.8.11, commit 0a0b7c83f3ae4fbbc1aca0ac94332ec3184101f7.
+// Source: https://github.com/PrestaShop/PrestaShop/tree/1.7.8.11/classes
+// These declarations are scanned, never loaded into the running shop.
+
+const _PS_VERSION_ = '1.7.8.11';
+const _DB_PREFIX_ = 'ps_';
+const _DB_NAME_ = 'prestashop';
+
+class ObjectModel
+{
+    /** @var int|null */ public $id;
+    /** @param int|string|null $id */ public function __construct($id = null) {}
+    /** @return bool */ public function save($nullValues = false, $autoDate = true) {}
+    /** @return bool */ public function delete() {}
+}
+class Module
+{
+    /** @var int|null */ public $id;
+    /** @var string */ public $name;
+    /** @var string */ public $tab;
+    /** @var string */ public $version;
+    /** @var string */ public $author;
+    /** @var int */ public $need_instance;
+    /** @var string */ public $displayName;
+    /** @var string */ public $description;
+    /** @var string */ public $warning;
+    /** @var Context */ protected $context;
+    public function __construct() {}
+    /** @return bool */ public function install() {}
+    /** @return bool */ public function uninstall() {}
+    /** @return bool */ public function registerHook($hookName, $shopList = null) {}
+    /** @return string */ public function l($string, $specific = false, $locale = null) {}
+    /** @return Module|false */ public static function getInstanceByName($name) {}
+}
+class ModuleAdminController
+{
+    /** @var Module */ public $module;
+    /** @var Context */ protected $context;
+    public function postProcess() {}
+}
+class Context
+{
+    /** @var Employee|null */ public $employee;
+    /** @var Cookie */ public $cookie;
+    /** @var Link */ public $link;
+    /** @var Language */ public $language;
+    /** @return Context */ public static function getContext() {}
+}
+class Cookie
+{
+    /** @var int */ public $id_lang;
+    /** @return mixed */ public function __get($key) {}
+    public function __set($key, $value) {}
+    public function __unset($key) {}
+    /** @return bool */ public function write() {}
+}
+class Shop extends ObjectModel
+{
+    const CONTEXT_SHOP = 1;
+    const CONTEXT_GROUP = 2;
+    const CONTEXT_ALL = 4;
+    /** @var int|null */ public $id_shop_group;
+    /** @return bool */ public static function isFeatureActive() {}
+    /** @return int */ public static function getContext() {}
+    /** @return int|null */ public static function getContextShopID($nullWithoutMultishop = false) {}
+    /** @return int|null */ public static function getContextShopGroupID($nullWithoutMultishop = false) {}
+    /** @return list<int> */ public static function getContextListShopID($share = false) {}
+    public static function setContext($type, $id = null) {}
+}
+class Configuration
+{
+    /**
+     * @param list<string> $keys
+     * @return array<string, mixed>
+     */
+    public static function getMultiple($keys, $idLang = null, $idShopGroup = null, $idShop = null) {}
+    /** @return bool */ public static function updateValue($key, $values, $html = false, $idShopGroup = null, $idShop = null) {}
+    /** @return bool */ public static function deleteByName($key) {}
+}
+class Employee extends ObjectModel
+{
+    /** @var int */ public $active;
+    /** @var int */ public $id_profile;
+    /** @return bool */ public function isLoggedBack() {}
+    /** @return bool */ public function hasAuthOnShop($idShop) {}
+    /** @return bool */ public function isSuperAdmin() {}
+}
+class Access
+{
+    /**
+     * @param string|list<string> $role
+     * @return bool
+     */
+    public static function isGranted($role, $idProfile) {}
+}
+class Link
+{
+    /** @return string */ public function getAdminLink($controller, $withToken = true, $sfRouteParams = [], $params = []) {}
+}
+class Tools
+{
+    /** @return mixed */ public static function getValue($key, $default = false) {}
+    /** @return bool */ public static function isSubmit($key) {}
+    /** @return string */ public static function getAdminTokenLite($controller) {}
+    /** @return never */ public static function redirectAdmin($url) {}
+}
+class Language extends ObjectModel
+{
+    /** @return list<array{id_lang: int|string}> */
+    public static function getLanguages($active = true, $idShop = false, $idsOnly = false) {}
+}
+class Tab extends ObjectModel
+{
+    /** @var string */ public $class_name;
+    /** @var string|null */ public $module;
+    /** @var int */ public $id_parent;
+    /** @var bool|int */ public $active;
+    /** @var array<int, string> */ public $name;
+    /** @return int|false */ public static function getIdFromClassName($className) {}
+}
+class OrderState extends ObjectModel
+{
+    /** @return list<array{id_order_state: int|string, name: string}> */
+    public static function getOrderStates($idLang) {}
+}
+class Db
+{
+    /** @return Db */ public static function getInstance($master = true) {}
+    /** @return bool */ public function execute($sql, $useCache = true) {}
+    /** @return array<int, array<string, mixed>>|false */
+    public function executeS($sql, $array = true, $useCache = true) {}
+}
+class PrestaShopLogger
+{
+    /** @return bool */
+    public static function addLog($message, $severity = 1, $errorCode = null, $objectType = null, $objectId = null, $allowDuplicate = false, $idEmployee = null) {}
+}
+/** @return string */ function pSQL($string, $htmlOK = false) {}
+
+class Cart extends ObjectModel
+{
+    /** @var int */ public $id_customer;
+    /** @var int */ public $id_address_invoice;
+    /** @var int */ public $id_address_delivery;
+}
+class Order extends ObjectModel
+{
+    /** @var int */ public $id_shop;
+    /** @var int */ public $id_cart;
+    /** @var int */ public $id_carrier;
+    /** @var int */ public $id_currency;
+    /** @var string|null */ public $payment;
+    /** @var float|null */ public $total_discounts;
+    /** @var float|null */ public $total_shipping;
+    /** @var float|null */ public $carrier_tax_rate;
+    /** @return array<int, array<string, mixed>> */ public function getCartProducts() {}
+}
+class Customer extends ObjectModel { /** @var string */ public $email; }
+class Carrier extends ObjectModel { /** @var string|null */ public $name; }
+class Currency extends ObjectModel { /** @var string|null */ public $iso_code; }
+class Address extends ObjectModel
+{
+    /** @var int */ public $id_country;
+    /** @var string|null */ public $dni;
+    /** @var string */ public $company;
+    /** @var string */ public $firstname;
+    /** @var string */ public $lastname;
+    /** @var string */ public $address1;
+    /** @var string */ public $address2;
+    /** @var string */ public $city;
+    /** @var string */ public $postcode;
+    /** @var string */ public $country;
+    /** @var string */ public $phone;
+    /** @var string */ public $phone_mobile;
+    /** @var string|null */ public $vat_number;
+}
