@@ -13,21 +13,28 @@ use SuperFaktura\PrestaShop\Application\Handler\GetOrderInvoicePeppolStatusHandl
 use SuperFaktura\PrestaShop\Domain\ValueObject\OrderReference;
 use Throwable;
 
-final readonly class ManualPeppolStatusRefreshService
+final class ManualPeppolStatusRefreshService
 {
+    private DbPeppolStatusRepository $states;
+    private GetOrderInvoicePeppolStatusHandler $getStatus;
+    private OrderInvoiceLogger $logger;
+
     public function __construct(
-        private DbPeppolStatusRepository $states,
-        private GetOrderInvoicePeppolStatusHandler $getStatus,
-        private OrderInvoiceLogger $logger,
+        DbPeppolStatusRepository $states,
+        GetOrderInvoicePeppolStatusHandler $getStatus,
+        OrderInvoiceLogger $logger
     ) {
+        $this->states = $states;
+        $this->getStatus = $getStatus;
+        $this->logger = $logger;
     }
 
     public function refresh(
         OrderReference $order,
-        CreatedInvoice $invoice,
+        CreatedInvoice $invoice
     ): ManualPeppolStatusRefreshOutcome {
         if (!$this->states->acquireWorkerLock()) {
-            return ManualPeppolStatusRefreshOutcome::BUSY;
+            return ManualPeppolStatusRefreshOutcome::busy();
         }
 
         try {
@@ -35,9 +42,9 @@ final readonly class ManualPeppolStatusRefreshService
 
             foreach ($this->states->findByOrder($order) as $candidate) {
                 if (
-                    $candidate->invoice->invoiceId->value === $invoice->invoiceId->value
-                    && $candidate->invoice->companyId === $invoice->companyId
-                    && $candidate->invoice->useSandbox === $invoice->useSandbox
+                    $candidate->invoice()->invoiceId()->value() === $invoice->invoiceId()->value()
+                    && $candidate->invoice()->companyId() === $invoice->companyId()
+                    && $candidate->invoice()->useSandbox() === $invoice->useSandbox()
                 ) {
                     $state = $candidate;
                     break;
@@ -53,13 +60,13 @@ final readonly class ManualPeppolStatusRefreshService
             $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 
             if (
-                null !== $state->job
-                && null === $state->job->operationId
-                && 0 === $state->job->attemptCount
-                && null !== $state->nextPollAt
-                && $now < $state->nextPollAt
+                null !== $state->job()
+                && null === $state->job()->operationId()
+                && 0 === $state->job()->attemptCount()
+                && null !== $state->nextPollAt()
+                && $now < $state->nextPollAt()
             ) {
-                return ManualPeppolStatusRefreshOutcome::BUSY;
+                return ManualPeppolStatusRefreshOutcome::busy();
             }
 
             $job = $this->states->ensureManualJob($order, $invoice, $now);
@@ -71,7 +78,7 @@ final readonly class ManualPeppolStatusRefreshService
                     $job,
                     null,
                     $now,
-                    substr($exception::class, 0, 128),
+                    substr(get_class($exception), 0, 128),
                 );
                 $this->logger->report(
                     $order,
@@ -80,18 +87,18 @@ final readonly class ManualPeppolStatusRefreshService
                     $exception,
                 );
 
-                return ManualPeppolStatusRefreshOutcome::FAILED;
+                return ManualPeppolStatusRefreshOutcome::failed();
             }
 
             $this->states->recordManual($job, $status, $now);
 
             if (null === $status) {
-                return ManualPeppolStatusRefreshOutcome::NOT_FOUND;
+                return ManualPeppolStatusRefreshOutcome::notFound();
             }
 
             $this->logger->reportPeppolSubmission($order, $invoice, $status);
 
-            return ManualPeppolStatusRefreshOutcome::UPDATED;
+            return ManualPeppolStatusRefreshOutcome::updated();
         } finally {
             $this->states->releaseWorkerLock();
         }

@@ -14,14 +14,23 @@ use SuperFaktura\PrestaShop\Application\Dto\OrderPaymentDetails;
 use SuperFaktura\PrestaShop\Domain\ValueObject\OrderReference;
 use SuperFaktura\PrestaShop\Infrastructure\Api\Service\JsonParser;
 
-final readonly class InvoiceGateway implements InvoicePaymentGatewayInterface
+final class InvoiceGateway implements InvoicePaymentGatewayInterface
 {
+    private LegacyApiRequest $request;
+    private JsonParser $parser;
+    private CreatedInvoiceResponseMapper $mapper;
+    private bool $useSandbox;
+
     public function __construct(
-        private LegacyApiRequest $request,
-        private JsonParser $parser,
-        private CreatedInvoiceResponseMapper $mapper,
-        private bool $useSandbox,
+        LegacyApiRequest $request,
+        JsonParser $parser,
+        CreatedInvoiceResponseMapper $mapper,
+        bool $useSandbox
     ) {
+        $this->request = $request;
+        $this->parser = $parser;
+        $this->mapper = $mapper;
+        $this->useSandbox = $useSandbox;
     }
 
     public function create(string $payloadJson): ?CreatedInvoiceResult
@@ -57,18 +66,18 @@ final readonly class InvoiceGateway implements InvoicePaymentGatewayInterface
 
     public function sendEmail(CreatedInvoiceResult $created): bool
     {
-        if (null === $created->recipientEmail || '' === trim($created->recipientEmail)) {
+        if (null === $created->recipientEmail() || '' === trim($created->recipientEmail())) {
             return false;
         }
 
         try {
             $payloadJson = json_encode([
                 'Email' => [
-                    'invoice_id' => $created->invoice->invoiceId->value,
-                    'to' => $created->recipientEmail,
+                    'invoice_id' => $created->invoice()->invoiceId()->value(),
+                    'to' => $created->recipientEmail(),
                 ],
             ], JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
+        } catch (JsonException $ignored) {
             return false;
         }
 
@@ -80,25 +89,25 @@ final readonly class InvoiceGateway implements InvoicePaymentGatewayInterface
     public function recordPayment(
         OrderReference $order,
         OrderPaymentDetails $payment,
-        DateTimeImmutable $paidAt,
+        DateTimeImmutable $paidAt
     ): bool {
         try {
             $payloadJson = json_encode([
                 'InvoicePayment' => [
                     'import_type' => 'prestashop',
-                    'import_id' => $order->orderId,
+                    'import_id' => $order->orderId(),
                     'payment_type' => 'transfer',
-                    'amount' => $payment->amount,
-                    'currency' => $payment->currency,
+                    'amount' => $payment->amount(),
+                    'currency' => $payment->currency(),
                     'created' => $paidAt->format('Y-m-d'),
                 ],
             ], JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
+        } catch (JsonException $ignored) {
             return false;
         }
 
         $path = '/invoice_payments/add/ajax:1/api:1/import_type:prestashop/import_id:'
-                . $order->orderId;
+                . $order->orderId();
 
         return $this->successfulResponse(
             $this->request->post($path, $payloadJson),
@@ -107,10 +116,10 @@ final readonly class InvoiceGateway implements InvoicePaymentGatewayInterface
 
     public function createCreditNote(
         OrderReference $order,
-        ?string $sequenceId = null,
+        ?string $sequenceId = null
     ): bool {
         $path = '/invoices/cancelFromRegular/0/import_type:prestashop/import_id:'
-                . $order->orderId;
+                . $order->orderId();
 
         if (null !== $sequenceId && '' !== $sequenceId && '0' !== $sequenceId) {
             if (1 !== preg_match('/\A[1-9][0-9]*\z/', $sequenceId)) {
@@ -125,14 +134,18 @@ final readonly class InvoiceGateway implements InvoicePaymentGatewayInterface
         return $this->successfulResponse($this->request->post($path));
     }
 
-    private function successfulResponse(string|false $body): bool
+    /** @param string|false $body */
+    private function successfulResponse($body): bool
     {
+        if (!(is_string($body) || false === $body)) {
+            throw new \TypeError('Invalid type for $body.');
+        }
         if (false === $body) {
             return false;
         }
 
         $response = $this->parser->parse($body);
 
-        return in_array($response?->error ?? null, [0, '0'], true);
+        return in_array($response->error ?? null, [0, '0'], true);
     }
 }

@@ -35,7 +35,8 @@ final class CreatedInvoiceResponseMapper
         return new CreatedInvoice(new InvoiceId($invoiceId), $companyId, $useSandbox);
     }
 
-    private function positiveId(mixed $value): ?int
+    /** @param mixed $value */
+    private function positiveId($value): ?int
     {
         if (is_string($value) && 1 === preg_match('/\A[1-9][0-9]*\z/', $value)) {
             $value = filter_var($value, FILTER_VALIDATE_INT);

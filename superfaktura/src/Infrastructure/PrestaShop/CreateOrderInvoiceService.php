@@ -18,19 +18,38 @@ use DateTimeZone;
 use SuperFaktura\PrestaShop\Application\Contract\PeppolStatusTrackingRepositoryInterface;
 use SuperFaktura\PrestaShop\Application\Dto\CreatedInvoice;
 
-final readonly class CreateOrderInvoiceService
+final class CreateOrderInvoiceService
 {
+    private InvoicePayloadBuilder $payloads;
+    private InvoiceGateway $gateway;
+    private OrderInvoiceRepositoryInterface $invoices;
+    private OrderInvoiceLogger $logger;
+    private InvoiceCreationOptions $options;
+    private bool $sendEmail;
+    private PeppolInvoiceGatewayResolverInterface $peppolGateways;
+    private bool $sendViaPeppol;
+    private PeppolStatusTrackingRepositoryInterface $peppolStatus;
+
     public function __construct(
-        private InvoicePayloadBuilder $payloads,
-        private InvoiceGateway $gateway,
-        private OrderInvoiceRepositoryInterface $invoices,
-        private OrderInvoiceLogger $logger,
-        private InvoiceCreationOptions $options,
-        private bool $sendEmail,
-        private PeppolInvoiceGatewayResolverInterface $peppolGateways,
-        private bool $sendViaPeppol,
-        private PeppolStatusTrackingRepositoryInterface $peppolStatus,
+        InvoicePayloadBuilder $payloads,
+        InvoiceGateway $gateway,
+        OrderInvoiceRepositoryInterface $invoices,
+        OrderInvoiceLogger $logger,
+        InvoiceCreationOptions $options,
+        bool $sendEmail,
+        PeppolInvoiceGatewayResolverInterface $peppolGateways,
+        bool $sendViaPeppol,
+        PeppolStatusTrackingRepositoryInterface $peppolStatus
     ) {
+        $this->payloads = $payloads;
+        $this->gateway = $gateway;
+        $this->invoices = $invoices;
+        $this->logger = $logger;
+        $this->options = $options;
+        $this->sendEmail = $sendEmail;
+        $this->peppolGateways = $peppolGateways;
+        $this->sendViaPeppol = $sendViaPeppol;
+        $this->peppolStatus = $peppolStatus;
     }
 
     public function create(Order $order, Cart $cart): void
@@ -49,7 +68,8 @@ final readonly class CreateOrderInvoiceService
             $this->logger->report(
                 $reference,
                 'prepare_invoice_failed',
-                exception: $exception,
+                null,
+                $exception,
             );
 
             return;
@@ -61,7 +81,8 @@ final readonly class CreateOrderInvoiceService
             $this->logger->report(
                 $reference,
                 'invoice_creation_unconfirmed',
-                exception: $exception,
+                null,
+                $exception,
             );
 
             return;
@@ -76,13 +97,13 @@ final readonly class CreateOrderInvoiceService
         $referenceSaved = false;
 
         try {
-            $this->invoices->save($reference, $created->invoice);
+            $this->invoices->save($reference, $created->invoice());
             $referenceSaved = true;
         } catch (Throwable $exception) {
             $this->logger->report(
                 $reference,
                 'save_invoice_reference_failed',
-                $created->invoice,
+                $created->invoice(),
                 $exception,
             );
         }
@@ -90,9 +111,9 @@ final readonly class CreateOrderInvoiceService
         if (
             $referenceSaved
             && $this->sendViaPeppol
-            && 'regular' === $this->options->invoiceType
+            && 'regular' === $this->options->invoiceType()
         ) {
-            $this->submitViaPeppol($reference, $created->invoice);
+            $this->submitViaPeppol($reference, $created->invoice());
         }
 
         if (!$this->sendEmail) {
@@ -105,7 +126,7 @@ final readonly class CreateOrderInvoiceService
             $this->logger->report(
                 $reference,
                 'invoice_email_unconfirmed',
-                $created->invoice,
+                $created->invoice(),
                 $exception,
             );
 
@@ -116,14 +137,14 @@ final readonly class CreateOrderInvoiceService
             $this->logger->report(
                 $reference,
                 'invoice_email_unconfirmed',
-                $created->invoice,
+                $created->invoice(),
             );
         }
     }
 
     private function submitViaPeppol(
         OrderReference $order,
-        CreatedInvoice $invoice,
+        CreatedInvoice $invoice
     ): void {
         try {
             $job = $this->peppolStatus->begin(
@@ -133,7 +154,7 @@ final readonly class CreateOrderInvoiceService
             );
 
             $gateway = $this->peppolGateways->forInvoice($order, $invoice);
-            $result = (new SubmitPeppolInvoiceHandler($gateway))($invoice->invoiceId);
+            $result = (new SubmitPeppolInvoiceHandler($gateway))($invoice->invoiceId());
         } catch (Throwable $exception) {
             $this->logger->report(
                 $order,

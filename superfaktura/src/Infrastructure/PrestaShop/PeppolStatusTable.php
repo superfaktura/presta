@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace SuperFaktura\PrestaShop\Infrastructure\PrestaShop;
 
-final readonly class PeppolStatusTable
+final class PeppolStatusTable
 {
+    private PrestaShopDb $db;
     public const NAME = 'superfaktura_peppol_status';
 
-    public function __construct(private PrestaShopDb $db)
+    public function __construct(PrestaShopDb $db)
     {
+        $this->db = $db;
     }
 
     public function create(): bool

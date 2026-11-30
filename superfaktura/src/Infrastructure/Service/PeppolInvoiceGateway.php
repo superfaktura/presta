@@ -11,13 +11,17 @@ use SuperFaktura\PrestaShop\Domain\ValueObject\InvoiceId;
 use SuperFaktura\PrestaShop\Infrastructure\Api\Service\JsonParser;
 use SuperFaktura\PrestaShop\Infrastructure\SuperFaktura\ClientInterface;
 
-final readonly class PeppolInvoiceGateway implements PeppolInvoiceGatewayInterface
+final class PeppolInvoiceGateway implements PeppolInvoiceGatewayInterface
 {
-    public function __construct(
-        private ClientInterface $client,
-        private JsonParser $parser,
-        private PeppolPayloadMapper $mapper,
-    ) {
+    private ClientInterface $client;
+    private JsonParser $parser;
+    private PeppolPayloadMapper $mapper;
+
+    public function __construct(ClientInterface $client, JsonParser $parser, PeppolPayloadMapper $mapper)
+    {
+        $this->client = $client;
+        $this->parser = $parser;
+        $this->mapper = $mapper;
     }
 
     public function submit(InvoiceId $invoiceId): PeppolSendReceipt
@@ -26,19 +30,19 @@ final readonly class PeppolInvoiceGateway implements PeppolInvoiceGatewayInterfa
 
         return $this->mapper->submitResponse(
             $invoiceId,
-            $response->statusCode,
-            $this->parser->parse($response->body),
+            $response->statusCode(),
+            $this->parser->parse($response->body()),
         );
     }
 
     public function status(InvoiceId $invoiceId): PeppolInvoiceStatus
     {
-        $response = $this->client->get('/invoices/getPeppolStatus/' . $invoiceId->value);
+        $response = $this->client->get('/invoices/getPeppolStatus/' . $invoiceId->value());
 
         return $this->mapper->statusResponse(
             $invoiceId,
-            $response->statusCode,
-            $this->parser->parse($response->body),
+            $response->statusCode(),
+            $this->parser->parse($response->body()),
         );
     }
 }

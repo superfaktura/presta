@@ -15,7 +15,7 @@ final class ModuleConfigurationFormRenderer
         string $action,
         array $values,
         array $states,
-        array $labels,
+        array $labels
     ): string {
         ob_start();
 

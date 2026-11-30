@@ -12,14 +12,14 @@ class SuperFaktura extends Module
 {
     private $_html = '';
 
-    public 
+    public
         $email,
         $apikey,
         $company_id,
         $id_order_state_invoice,
         $id_order_state_refund,
         $sequence_id,
-        $send_invoice, 
+        $send_invoice,
         $variable_source,
         $invoice_language,
         $invoice_type,
@@ -68,7 +68,7 @@ class SuperFaktura extends Module
 
 
         $this->displayName = $this->l( 'SuperFaktura' );
-        $this->description = $this->l( 'Prepojenie PrestaShop 1.5.x s www.superfaktura.sk.' );
+        $this->description = $this->l( 'Prepojenie PrestaShop s www.superfaktura.sk.' );
 
         $this->warning = "";
 
@@ -116,7 +116,7 @@ class SuperFaktura extends Module
 
             return (new \SuperFaktura\PrestaShop\Infrastructure\PrestaShop\OrderInvoiceTable($db))
                 ->create();
-        } catch (\Throwable) {
+        } catch (\Throwable $ignored) {
             return false;
         }
     }
@@ -129,7 +129,7 @@ class SuperFaktura extends Module
             return (new \SuperFaktura\PrestaShop\Infrastructure\PrestaShop\PeppolStatusTable(
                 new \SuperFaktura\PrestaShop\Infrastructure\PrestaShop\PrestaShopDb(),
             ))->create();
-        } catch (\Throwable) {
+        } catch (\Throwable $ignored) {
             return false;
         }
     }
@@ -142,7 +142,7 @@ class SuperFaktura extends Module
             return (new \SuperFaktura\PrestaShop\Infrastructure\PrestaShop\PeppolAdminTab())
                        ->install((string) $this->name)
                    && $this->registerHook('displayAdminOrder');
-        } catch (\Throwable) {
+        } catch (\Throwable $ignored) {
             return false;
         }
     }
@@ -160,7 +160,7 @@ class SuperFaktura extends Module
                        ->uninstall((string) $this->name)
                    && (new \SuperFaktura\PrestaShop\Infrastructure\PrestaShop\ModuleConfigurationStore())
                        ->deleteAll();
-        } catch (\Throwable) {
+        } catch (\Throwable $ignored) {
             return false;
         }
     }
@@ -177,7 +177,7 @@ class SuperFaktura extends Module
             try {
                 $formValues = (new \SuperFaktura\PrestaShop\Infrastructure\PrestaShop\ModuleConfigurationForm())
                     ->read($currentValues);
-            } catch (\InvalidArgumentException) {
+            } catch (\InvalidArgumentException $ignored) {
                 $this->_html .= '<div class="error">'
                                 . $this->l('Nastavenia obsahujú neplatné hodnoty.')
                                 . '</div>';
@@ -211,7 +211,7 @@ class SuperFaktura extends Module
                     $this->_html .= '<div class="conf">'
                                     . $this->l('Nastavenia uložené')
                                     . '</div>';
-                } catch (\Throwable) {
+                } catch (\Throwable $ignored) {
                     $errors[] = $this->l('Nastavenia sa nepodarilo uložiť.');
                 }
             }
@@ -298,7 +298,7 @@ class SuperFaktura extends Module
             error_log(sprintf(
                 'SuperFaktura: render_peppol_panel_failed; order_id=%d; exception=%s.',
                 $orderId,
-                $exception::class,
+                get_class($exception),
             ));
 
             return '<div class="alert alert-warning">'
@@ -445,7 +445,8 @@ class SuperFaktura extends Module
             (new \SuperFaktura\PrestaShop\Infrastructure\PrestaShop\OrderInvoiceLogger())->report(
                 $reference,
                 'load_configuration_failed',
-                exception: $exception,
+                null,
+                $exception,
             );
 
             return null;
@@ -457,15 +458,17 @@ class SuperFaktura extends Module
         require_once __DIR__ . '/autoload.php';
 
         return new \SuperFaktura\PrestaShop\Infrastructure\PrestaShop\ModuleServiceFactory(
-            moduleVersion: (string) $this->version,
-            prestaShopVersion: (string) _PS_VERSION_,
-            applicationTitle: (string) ($_SERVER['SERVER_NAME'] ?? ''),
+            (string) $this->version,
+            (string) _PS_VERSION_,
+            (string) ($_SERVER['SERVER_NAME'] ?? ''),
         );
     }
 
 
     /** @param array<string, string|int|bool> $configuration */
-    private function _createInvoice(Order $order, Cart $cart, #[\SensitiveParameter] array $configuration): void
+    private function _createInvoice(Order $order, Cart $cart,
+        #[\SensitiveParameter]
+        array $configuration): void
     {
         $reference = new \SuperFaktura\PrestaShop\Domain\ValueObject\OrderReference(
             (int) $order->id_shop,
@@ -473,7 +476,7 @@ class SuperFaktura extends Module
         );
 
         (new \SuperFaktura\PrestaShop\Infrastructure\PrestaShop\ShopContextRunner())->runForShop(
-            $reference->shopId,
+            $reference->shopId(),
             function () use ($order, $cart, $configuration, $reference): void {
                 try {
                     $createInvoice = $this->createServiceFactory()->createOrderInvoiceService($configuration);
@@ -481,7 +484,8 @@ class SuperFaktura extends Module
                     (new \SuperFaktura\PrestaShop\Infrastructure\PrestaShop\OrderInvoiceLogger())->report(
                         $reference,
                         'prepare_invoice_failed',
-                        exception: $exception,
+                        null,
+                        $exception,
                     );
 
                     return;
@@ -537,7 +541,7 @@ class SuperFaktura extends Module
             $recordPayment = $this->createServiceFactory()->createRecordOrderInvoicePaymentHandler($configuration);
             $confirmed = $recordPayment($reference, new \DateTimeImmutable('today'));
         } catch (\Throwable $exception) {
-            $logger->report($reference, 'invoice_payment_unconfirmed', exception: $exception);
+            $logger->report($reference, 'invoice_payment_unconfirmed', null, $exception);
 
             return;
         }
@@ -602,7 +606,7 @@ class SuperFaktura extends Module
                     ->createInvoiceGateway($configuration)
                     ->createCreditNote($reference, $sequenceId);
             } catch (\Throwable $exception) {
-                $logger->report($reference, 'credit_note_creation_unconfirmed', exception: $exception);
+                $logger->report($reference, 'credit_note_creation_unconfirmed', null, $exception);
 
                 return;
             }
@@ -620,9 +624,9 @@ class SuperFaktura extends Module
 
     /**
      * Get url
-     * 
+     *
      * @param string $url
-     * 
+     *
      * @return string
      * */
     public function getSfUrl(string $url): string
@@ -632,9 +636,9 @@ class SuperFaktura extends Module
 
     /**
      * Is COD payment
-     * 
+     *
      * @param string $payment
-     * 
+     *
      * @return bool
      * */
     public function isCodPayment(string $payment = ''): bool
@@ -673,7 +677,7 @@ class SuperFaktura extends Module
             error_log(sprintf(
                 'SuperFaktura: load_order_failed; order_id=%d; exception=%s.',
                 $orderId,
-                $exception::class,
+                get_class($exception),
             ));
 
             return null;

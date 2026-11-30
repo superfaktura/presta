@@ -8,17 +8,27 @@ use JsonException;
 use RuntimeException;
 use SuperFaktura\PrestaShop\Infrastructure\Api\Service\JsonParser;
 
-final readonly class LegacyApiRequest
+final class LegacyApiRequest
 {
+    private ClientInterface $client;
+    private JsonParser $parser;
+    private string $applicationTitle;
+    private string $moduleIdentification;
+
     public function __construct(
-        private ClientInterface $client,
-        private JsonParser $parser,
-        private string $applicationTitle,
-        private string $moduleIdentification,
+        ClientInterface $client,
+        JsonParser $parser,
+        string $applicationTitle,
+        string $moduleIdentification
     ) {
+        $this->client = $client;
+        $this->parser = $parser;
+        $this->applicationTitle = $applicationTitle;
+        $this->moduleIdentification = $moduleIdentification;
     }
 
-    public function post(string $path, ?string $payloadJson = null): string|false
+    /** @return string|false */
+    public function post(string $path, ?string $payloadJson = null)
     {
         $fields = [];
 
@@ -34,17 +44,17 @@ final readonly class LegacyApiRequest
 
             try {
                 $fields['data'] = json_encode($payload, JSON_THROW_ON_ERROR);
-            } catch (JsonException) {
+            } catch (JsonException $ignored) {
                 return false;
             }
         }
 
         try {
             $response = $this->client->postForm($path, $fields);
-        } catch (RuntimeException) {
+        } catch (RuntimeException $ignored) {
             return false;
         }
 
-        return 200 === $response->statusCode ? $response->body : false;
+        return 200 === $response->statusCode() ? $response->body() : false;
     }
 }

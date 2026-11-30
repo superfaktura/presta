@@ -24,16 +24,19 @@ use SuperFaktura\PrestaShop\Application\Enum\PeppolStatusPollOutcome;
 use SuperFaktura\PrestaShop\Infrastructure\Api\Service\JsonParser;
 use SuperFaktura\PrestaShop\Infrastructure\Service\PeppolPayloadMapper;
 
-final readonly class DbPeppolStatusRepository implements PeppolStatusTrackingRepositoryInterface
+final class DbPeppolStatusRepository implements PeppolStatusTrackingRepositoryInterface
 {
-    public function __construct(private PrestaShopDb $db)
+    private PrestaShopDb $db;
+
+    public function __construct(PrestaShopDb $db)
     {
+        $this->db = $db;
     }
 
     public function begin(
         OrderReference $order,
         CreatedInvoice $invoice,
-        DateTimeImmutable $now,
+        DateTimeImmutable $now
     ): PeppolStatusJob {
         $job = new PeppolStatusJob(
             $order,
@@ -60,12 +63,12 @@ final readonly class DbPeppolStatusRepository implements PeppolStatusTrackingRep
                 next_poll_at = VALUES(next_poll_at), checked_at = NULL,
                 created_at = VALUES(created_at), updated_at = VALUES(updated_at)',
             $table,
-            $order->shopId,
-            $order->orderId,
-            (int) $invoice->useSandbox,
-            $invoice->companyId,
-            $invoice->invoiceId->value,
-            $this->quote($job->generation),
+            $order->shopId(),
+            $order->orderId(),
+            (int) $invoice->useSandbox(),
+            $invoice->companyId(),
+            $invoice->invoiceId()->value(),
+            $this->quote($job->generation()),
             $next,
             $date,
             $date,
@@ -74,16 +77,20 @@ final readonly class DbPeppolStatusRepository implements PeppolStatusTrackingRep
         return $job;
     }
 
+    /** @param PeppolSendReceipt|PeppolInvoiceStatus $result */
     public function recordSubmission(
         PeppolStatusJob $job,
-        PeppolSendReceipt|PeppolInvoiceStatus $result,
-        DateTimeImmutable $now,
+        $result,
+        DateTimeImmutable $now
     ): void {
+        if (!($result instanceof PeppolSendReceipt || $result instanceof PeppolInvoiceStatus)) {
+            throw new \TypeError('Invalid type for $result.');
+        }
         $this->execute(sprintf(
             'UPDATE %s SET operation_id = %s, status_payload = %s, updated_at = %s
              WHERE %s AND attempt_count = 0',
             $this->db->table(PeppolStatusTable::NAME),
-            $this->quote($result->operationId?->value),
+            $this->quote(null === $result->operationId() ? null : $result->operationId()->value()),
             $this->quote($this->payload($result)),
             $this->date($now),
             $this->where($job),
@@ -154,8 +161,8 @@ final readonly class DbPeppolStatusRepository implements PeppolStatusTrackingRep
          ORDER BY i.use_sandbox, i.sf_company_id, i.sf_invoice_id',
             $this->db->table(OrderInvoiceTable::NAME),
             $this->db->table(PeppolStatusTable::NAME),
-            $order->shopId,
-            $order->orderId,
+            $order->shopId(),
+            $order->orderId(),
         ));
 
         if (false === $rows) {
@@ -180,7 +187,7 @@ final readonly class DbPeppolStatusRepository implements PeppolStatusTrackingRep
                 }
 
                 $status = (new PeppolPayloadMapper())->statusResponse(
-                    $invoice->invoiceId,
+                    $invoice->invoiceId(),
                     200,
                     (object) ['error' => 0, 'data' => $data],
                 );
@@ -208,15 +215,7 @@ final readonly class DbPeppolStatusRepository implements PeppolStatusTrackingRep
                 $this->readDate(
                     is_string($row['next_poll_at']) ? $row['next_poll_at'] : null,
                 ),
-                match ($row['poll_outcome']) {
-                    null => null,
-                    'retry' => PeppolStatusPollOutcome::RETRY,
-                    'finished' => PeppolStatusPollOutcome::FINISHED,
-                    'exhausted' => PeppolStatusPollOutcome::EXHAUSTED,
-                    default => throw new RuntimeException(
-                        'Invalid stored Peppol polling outcome.',
-                    ),
-                },
+                $this->readPollOutcome($row['poll_outcome']),
                 is_string($row['last_error']) ? $row['last_error'] : null,
             );
         }
@@ -227,7 +226,7 @@ final readonly class DbPeppolStatusRepository implements PeppolStatusTrackingRep
     public function ensureManualJob(
         OrderReference $order,
         CreatedInvoice $invoice,
-        DateTimeImmutable $now,
+        DateTimeImmutable $now
     ): PeppolStatusJob {
         $this->execute(sprintf(
             'INSERT INTO %s
@@ -243,22 +242,22 @@ final readonly class DbPeppolStatusRepository implements PeppolStatusTrackingRep
             $this->date($now),
             $this->date($now),
             $this->db->table(OrderInvoiceTable::NAME),
-            $order->shopId,
-            $order->orderId,
-            (int) $invoice->useSandbox,
-            $invoice->companyId,
-            $invoice->invoiceId->value,
+            $order->shopId(),
+            $order->orderId(),
+            (int) $invoice->useSandbox(),
+            $invoice->companyId(),
+            $invoice->invoiceId()->value(),
             $this->db->table(PeppolStatusTable::NAME),
         ));
 
         foreach ($this->findByOrder($order) as $state) {
             if (
-                null !== $state->job
-                && $state->invoice->invoiceId->value === $invoice->invoiceId->value
-                && $state->invoice->companyId === $invoice->companyId
-                && $state->invoice->useSandbox === $invoice->useSandbox
+                null !== $state->job()
+                && $state->invoice()->invoiceId()->value() === $invoice->invoiceId()->value()
+                && $state->invoice()->companyId() === $invoice->companyId()
+                && $state->invoice()->useSandbox() === $invoice->useSandbox()
             ) {
-                return $state->job;
+                return $state->job();
             }
         }
 
@@ -269,7 +268,7 @@ final readonly class DbPeppolStatusRepository implements PeppolStatusTrackingRep
         PeppolStatusJob $job,
         ?PeppolInvoiceStatus $status,
         DateTimeImmutable $now,
-        ?string $error = null,
+        ?string $error = null
     ): void {
         $assignments = 'generation = ' . $this->quote(bin2hex(random_bytes(16)))
                        . ', checked_at = ' . $this->date($now)
@@ -280,7 +279,7 @@ final readonly class DbPeppolStatusRepository implements PeppolStatusTrackingRep
 
         if (null !== $status) {
             $assignments .= ', operation_id = '
-                            . $this->quote($status->operationId?->value)
+                            . $this->quote(null === $status->operationId() ? null : $status->operationId()->value())
                             . ', status_payload = '
                             . $this->quote($this->payload($status));
 
@@ -294,7 +293,7 @@ final readonly class DbPeppolStatusRepository implements PeppolStatusTrackingRep
             $this->db->table(PeppolStatusTable::NAME),
             $assignments,
             $this->where($job),
-            $job->attemptCount,
+            $job->attemptCount(),
         ));
     }
 
@@ -309,28 +308,28 @@ final readonly class DbPeppolStatusRepository implements PeppolStatusTrackingRep
         PeppolStatusJob $job,
         PeppolStatusPollResult $result,
         DateTimeImmutable $now,
-        ?string $error = null,
+        ?string $error = null
     ): void {
         $assignments = sprintf(
             'attempt_count = %d, poll_outcome = %s, next_poll_at = %s,
              last_error = %s, checked_at = %s, updated_at = %s',
-            $job->attemptCount + 1,
-            $this->quote(strtolower($result->outcome->name)),
-            null === $result->nextPollAt
+            $job->attemptCount() + 1,
+            $this->quote(strtolower($result->outcome()->name())),
+            null === $result->nextPollAt()
                 ? 'NULL'
-                : $this->date($result->nextPollAt),
+                : $this->date($result->nextPollAt()),
             $this->quote($error ?? (
-            null === $result->status ? 'status_unavailable' : null
+            null === $result->status() ? 'status_unavailable' : null
             )),
             $this->date($now),
             $this->date($now),
         );
 
-        if (null !== $result->status) {
+        if (null !== $result->status()) {
             $assignments .= ', operation_id = '
-                            . $this->quote($result->status->operationId?->value)
+                            . $this->quote(null === $result->status()->operationId() ? null : $result->status()->operationId()->value())
                             . ', status_payload = '
-                            . $this->quote($this->payload($result->status));
+                            . $this->quote($this->payload($result->status()));
         }
 
         $this->execute(sprintf(
@@ -338,7 +337,7 @@ final readonly class DbPeppolStatusRepository implements PeppolStatusTrackingRep
             $this->db->table(PeppolStatusTable::NAME),
             $assignments,
             $this->where($job),
-            $job->attemptCount,
+            $job->attemptCount(),
         ));
     }
 
@@ -349,13 +348,30 @@ final readonly class DbPeppolStatusRepository implements PeppolStatusTrackingRep
         );
         $acquired = false === $rows ? null : ($rows[0]['acquired'] ?? null);
 
-        return match ($acquired) {
-            1, '1' => true,
-            0, '0' => false,
-            default => throw new RuntimeException(
-                'Unable to acquire the Peppol polling lock.',
-            ),
-        };
+        if (in_array($acquired, [1, '1'], true)) {
+            return true;
+        }
+
+        if (in_array($acquired, [0, '0'], true)) {
+            return false;
+        }
+
+        throw new RuntimeException('Unable to acquire the Peppol polling lock.');
+    }
+
+    private function readPollOutcome(?string $value): ?PeppolStatusPollOutcome
+    {
+        if (null === $value) {
+            return null;
+        }
+
+        $outcome = PeppolStatusPollOutcome::tryFrom($value);
+
+        if (null === $outcome) {
+            throw new RuntimeException('Invalid stored Peppol polling outcome.');
+        }
+
+        return $outcome;
     }
 
     public function releaseWorkerLock(): void
@@ -374,29 +390,37 @@ final readonly class DbPeppolStatusRepository implements PeppolStatusTrackingRep
         return sprintf(
             'id_shop = %d AND id_order = %d AND use_sandbox = %d
              AND sf_company_id = %d AND sf_invoice_id = %d AND generation = %s',
-            $job->order->shopId,
-            $job->order->orderId,
-            (int) $job->invoice->useSandbox,
-            $job->invoice->companyId,
-            $job->invoice->invoiceId->value,
-            $this->quote($job->generation),
+            $job->order()->shopId(),
+            $job->order()->orderId(),
+            (int) $job->invoice()->useSandbox(),
+            $job->invoice()->companyId(),
+            $job->invoice()->invoiceId()->value(),
+            $this->quote($job->generation()),
         );
     }
 
-    private function payload(PeppolSendReceipt|PeppolInvoiceStatus $result): string
+    /** @param PeppolSendReceipt|PeppolInvoiceStatus $result */
+    private function payload($result): string
     {
+        if (!($result instanceof PeppolSendReceipt || $result instanceof PeppolInvoiceStatus)) {
+            throw new \TypeError('Invalid type for $result.');
+        }
+
         $status = $result instanceof PeppolInvoiceStatus ? $result : null;
+        $operationId = $result->operationId();
+        $createdAt = null === $status ? null : $status->createdAt();
+        $completedAt = null === $status ? null : $status->completedAt();
 
         return json_encode([
-            'invoice_id' => $result->invoiceId->value,
-            'operation_id' => $result->operationId?->value,
-            'status' => $status?->status->value ?? 'queued',
-            'outbound_document_id' => $status?->outboundDocumentId,
-            'provider_document_id' => $status?->providerDocumentId,
-            'provider_status' => $status?->providerStatus,
-            'failure_code' => $status?->failureCode,
-            'created_at' => $status?->createdAt?->format('Y-m-d\TH:i:s.uP'),
-            'completed_at' => $status?->completedAt?->format('Y-m-d\TH:i:s.uP'),
+            'invoice_id' => $result->invoiceId()->value(),
+            'operation_id' => null === $operationId ? null : $operationId->value(),
+            'status' => null === $status ? 'queued' : $status->status()->value(),
+            'outbound_document_id' => null === $status ? null : $status->outboundDocumentId(),
+            'provider_document_id' => null === $status ? null : $status->providerDocumentId(),
+            'provider_status' => null === $status ? null : $status->providerStatus(),
+            'failure_code' => null === $status ? null : $status->failureCode(),
+            'created_at' => null === $createdAt ? null : $createdAt->format('Y-m-d\TH:i:s.uP'),
+            'completed_at' => null === $completedAt ? null : $completedAt->format('Y-m-d\TH:i:s.uP'),
         ], JSON_THROW_ON_ERROR);
     }
 

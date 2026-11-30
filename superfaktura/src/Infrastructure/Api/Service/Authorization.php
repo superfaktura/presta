@@ -13,7 +13,7 @@ final class Authorization
         #[SensitiveParameter]
         string $apiKey,
         string $companyId,
-        string $moduleName,
+        string $moduleName
     ): string {
         $parameters = [
             'email' => $email,

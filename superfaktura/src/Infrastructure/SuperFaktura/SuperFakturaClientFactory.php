@@ -17,7 +17,7 @@ final class SuperFakturaClientFactory
         string $apiKey,
         string $companyId,
         string $moduleName,
-        bool $useSandbox,
+        bool $useSandbox
     ): ClientInterface {
         $email = trim($email);
 

@@ -64,19 +64,22 @@ use SuperFaktura\PrestaShop\Application\Dto\InvoiceCreationOptions;
  *     InvoiceSetting: array{settings: string}
  * }
  */
-final readonly class InvoicePayloadBuilder
+final class InvoicePayloadBuilder
 {
-    public function __construct(
-        private InvoiceClientMapper $clients,
-        private PaymentMethodMapper $payments,
-    ) {
+    private InvoiceClientMapper $clients;
+    private PaymentMethodMapper $payments;
+
+    public function __construct(InvoiceClientMapper $clients, PaymentMethodMapper $payments)
+    {
+        $this->clients = $clients;
+        $this->payments = $payments;
     }
 
     /** @return InvoicePayload */
     public function build(
         Order $order,
         Cart $cart,
-        InvoiceCreationOptions $options,
+        InvoiceCreationOptions $options
     ): array {
         $customer = new Customer($cart->id_customer);
         $billing = new Address($cart->id_address_invoice);
@@ -94,46 +97,46 @@ final readonly class InvoicePayloadBuilder
                 $customer,
                 $billing,
                 $delivery,
-                $options->updateAddressBook,
+                $options->updateAddressBook(),
             ),
             'Invoice' => [
                 'import_type' => 'prestashop',
-                'type' => $options->invoiceType,
+                'type' => $options->invoiceType(),
                 'import_id' => $order->id,
-                'variable' => $options->useOrderIdAsVariable ? $order->id : null,
+                'variable' => $options->useOrderIdAsVariable() ? $order->id : null,
                 'order_no' => $order->id,
-                'already_paid' => $options->alreadyPaid,
+                'already_paid' => $options->alreadyPaid(),
                 'delivery_type' => $carrier->name ?? '',
                 'payment_type' => $this->payments->toApiPaymentType($payment),
                 'rounding' => 'item_ext',
-                'sequence_id' => $options->sequenceId,
-                'issued_by' => $options->issuedBy,
-                'issued_by_phone' => $options->issuedByPhone,
-                'issued_by_web' => $options->issuedByWeb,
-                'issued_by_email' => $options->issuedByEmail,
+                'sequence_id' => $options->sequenceId(),
+                'issued_by' => $options->issuedBy(),
+                'issued_by_phone' => $options->issuedByPhone(),
+                'issued_by_web' => $options->issuedByWeb(),
+                'issued_by_email' => $options->issuedByEmail(),
                 'discount_total' => isset($order->total_discounts) && 0 < $order->total_discounts
                     ? $order->total_discounts
                     : null,
-                'logo_id' => $options->logoId,
+                'logo_id' => $options->logoId(),
             ],
         ];
 
-        if (null !== $options->bankId) {
-            $data['Invoice']['bank_accounts'] = [['id' => $options->bankId]];
+        if (null !== $options->bankId()) {
+            $data['Invoice']['bank_accounts'] = [['id' => $options->bankId()]];
         }
 
-        if ($options->addCashOnDeliveryRounding && $this->payments->isCashOnDelivery($payment)) {
+        if ($options->addCashOnDeliveryRounding() && $this->payments->isCashOnDelivery($payment)) {
             $data['Invoice']['add_rounding_item'] = true;
         }
 
         $data['InvoiceSetting']['settings'] = json_encode([
-            'language' => $options->language,
+            'language' => $options->language(),
             'signature' => true,
             'payment_info' => true,
-            'bysquare' => $options->bySquare,
-            'online_payment' => $options->onlinePayment,
-            'paypal' => $options->paypal,
-            'callback_payment' => $options->callbackPayment,
+            'bysquare' => $options->bySquare(),
+            'online_payment' => $options->onlinePayment(),
+            'paypal' => $options->paypal(),
+            'callback_payment' => $options->callbackPayment(),
         ], JSON_THROW_ON_ERROR);
 
         if (isset($currency->iso_code)) {
@@ -155,7 +158,7 @@ final readonly class InvoicePayloadBuilder
      */
     private function productItems(
         iterable $products,
-        InvoiceCreationOptions $options,
+        InvoiceCreationOptions $options
     ): array {
         $items = [];
 
@@ -175,10 +178,10 @@ final readonly class InvoicePayloadBuilder
                 'sku' => $sku,
             ];
 
-            if ('' !== $options->productAnalyticAccount || '' !== $options->productSyntheticAccount) {
+            if ('' !== $options->productAnalyticAccount() || '' !== $options->productSyntheticAccount()) {
                 $item['AccountingDetail'] = [
-                    'analytics_account' => $options->productAnalyticAccount,
-                    'synthetic_account' => $options->productSyntheticAccount,
+                    'analytics_account' => $options->productAnalyticAccount(),
+                    'synthetic_account' => $options->productSyntheticAccount(),
                 ];
             }
 
@@ -206,7 +209,7 @@ final readonly class InvoicePayloadBuilder
     private function shippingItem(
         Order $order,
         Carrier $carrier,
-        InvoiceCreationOptions $options,
+        InvoiceCreationOptions $options
     ): ?array {
         if (!isset($order->total_shipping) || 0 >= $order->total_shipping) {
             return null;
@@ -221,10 +224,10 @@ final readonly class InvoicePayloadBuilder
             'tax' => $tax,
         ];
 
-        if ('' !== $options->carrierAnalyticAccount || '' !== $options->carrierSyntheticAccount) {
+        if ('' !== $options->carrierAnalyticAccount() || '' !== $options->carrierSyntheticAccount()) {
             $item['AccountingDetail'] = [
-                'analytics_account' => $options->carrierAnalyticAccount,
-                'synthetic_account' => $options->carrierSyntheticAccount,
+                'analytics_account' => $options->carrierAnalyticAccount(),
+                'synthetic_account' => $options->carrierSyntheticAccount(),
             ];
         }
 

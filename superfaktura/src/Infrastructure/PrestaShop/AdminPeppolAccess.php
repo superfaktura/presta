@@ -10,14 +10,16 @@ use Employee;
 use Order;
 use Shop;
 
-final readonly class AdminPeppolAccess
+final class AdminPeppolAccess
 {
+    private int $moduleId;
+    private PrestaShopDb $db;
     public const CONTROLLER = 'AdminSuperFakturaPeppol';
 
-    public function __construct(
-        private int $moduleId,
-        private PrestaShopDb $db,
-    ) {
+    public function __construct(int $moduleId, PrestaShopDb $db)
+    {
+        $this->moduleId = $moduleId;
+        $this->db = $db;
     }
 
     public function loadOrder(int $orderId, bool $refresh = false): ?Order

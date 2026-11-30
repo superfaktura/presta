@@ -17,46 +17,50 @@ final class OrderInvoiceLogger
         OrderReference $order,
         string $operation,
         ?CreatedInvoice $invoice = null,
-        ?Throwable $exception = null,
+        ?Throwable $exception = null
     ): void {
         $message = sprintf(
             'SuperFaktura: %s; shop_id=%d; order_id=%d; sf_invoice_id=%s; sf_company_id=%s; sandbox=%s; exception=%s.',
             $operation,
-            $order->shopId,
-            $order->orderId,
-            null !== $invoice ? (string) $invoice->invoiceId->value : 'unknown',
-            null !== $invoice ? (string) $invoice->companyId : 'unknown',
-            null !== $invoice ? (string) (int) $invoice->useSandbox : 'unknown',
-            null !== $exception ? $exception::class : 'none',
+            $order->shopId(),
+            $order->orderId(),
+            null !== $invoice ? (string) $invoice->invoiceId()->value() : 'unknown',
+            null !== $invoice ? (string) $invoice->companyId() : 'unknown',
+            null !== $invoice ? (string) (int) $invoice->useSandbox() : 'unknown',
+            null !== $exception ? get_class($exception) : 'none',
         );
 
-        $this->write($message, 3, $order->orderId);
+        $this->write($message, 3, $order->orderId());
     }
 
+    /** @param PeppolSendReceipt|PeppolInvoiceStatus $result */
     public function reportPeppolSubmission(
         OrderReference $order,
         CreatedInvoice $invoice,
-        PeppolSendReceipt|PeppolInvoiceStatus $result,
+        $result
     ): void {
+        if (!($result instanceof PeppolSendReceipt || $result instanceof PeppolInvoiceStatus)) {
+            throw new \TypeError('Invalid type for $result.');
+        }
         $status = $result instanceof PeppolSendReceipt
-            ? PeppolSendStatus::QUEUED
-            : $result->status;
+            ? PeppolSendStatus::queued()
+            : $result->status();
 
         $message = sprintf(
             'SuperFaktura: peppol_submission_observed; shop_id=%d; order_id=%d; sf_invoice_id=%d; sf_company_id=%d; sandbox=%d; peppol_operation_id=%s; peppol_status=%s.',
-            $order->shopId,
-            $order->orderId,
-            $invoice->invoiceId->value,
-            $invoice->companyId,
-            (int) $invoice->useSandbox,
-            $result->operationId?->value ?? 'unknown',
-            $status->value,
+            $order->shopId(),
+            $order->orderId(),
+            $invoice->invoiceId()->value(),
+            $invoice->companyId(),
+            (int) $invoice->useSandbox(),
+            (null === $result->operationId() ? null : $result->operationId()->value()) ?? 'unknown',
+            $status->value(),
         );
 
         $this->write(
             $message,
-            PeppolSendStatus::FAILED === $status ? 3 : 1,
-            $order->orderId,
+            PeppolSendStatus::failed() === $status ? 3 : 1,
+            $order->orderId(),
         );
     }
 
@@ -76,7 +80,7 @@ final class OrderInvoiceLogger
             ) {
                 return;
             }
-        } catch (Throwable) {
+        } catch (Throwable $ignored) {
             // Logging must not abort processing of an already created invoice.
         }
 

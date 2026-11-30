@@ -13,6 +13,6 @@ interface InvoicePaymentGatewayInterface
     public function recordPayment(
         OrderReference $order,
         OrderPaymentDetails $payment,
-        DateTimeImmutable $paidAt,
+        DateTimeImmutable $paidAt
     ): bool;
 }

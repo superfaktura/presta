@@ -5,7 +5,7 @@ declare(strict_types=1);
 spl_autoload_register(static function (string $class): void {
     $prefix = 'SuperFaktura\\PrestaShop\\';
 
-    if (!str_starts_with($class, $prefix)) {
+    if (!(0 === strpos($class, $prefix))) {
         return;
     }
 

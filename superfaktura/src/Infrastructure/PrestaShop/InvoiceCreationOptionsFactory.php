@@ -11,35 +11,44 @@ use SuperFaktura\PrestaShop\Application\Dto\InvoiceCreationOptions;
 final class InvoiceCreationOptionsFactory
 {
     /** @param array<string, string|int|bool> $values */
-    public function fromConfiguration(#[SensitiveParameter] array $values): InvoiceCreationOptions
+    public function fromConfiguration(
+        #[SensitiveParameter]
+        array $values): InvoiceCreationOptions
     {
         return new InvoiceCreationOptions(
-            invoiceType: (string) $values['invoice_type'],
-            useOrderIdAsVariable: 'order' === $values['variable_source'],
-            alreadyPaid: 1 == $values['set_invoice_paid'],
-            updateAddressBook: (bool) $values['update_addressbook'],
-            addCashOnDeliveryRounding: (bool) $values['add_rounding'],
-            language: (string) $values['invoice_language'],
-            sequenceId: $this->identifier($values['sequence_id']),
-            issuedBy: (string) ($values['issued_by'] ?: ''),
-            issuedByPhone: (string) ($values['issued_by_phone'] ?: ''),
-            issuedByWeb: (string) ($values['issued_by_web'] ?: ''),
-            issuedByEmail: (string) ($values['issued_by_email'] ?: ''),
-            logoId: $this->identifier($values['logo_id']),
-            bankId: $values['bank_id'] ? $this->identifier($values['bank_id']) : null,
-            productSyntheticAccount: $this->identifier($values['product_syntetic']),
-            productAnalyticAccount: $this->identifier($values['product_analytic']),
-            carrierSyntheticAccount: $this->identifier($values['carrier_syntetic']),
-            carrierAnalyticAccount: $this->identifier($values['carrier_analytic']),
-            bySquare: $values['by_square'],
-            onlinePayment: $values['online_payment'],
-            paypal: $values['paypal'],
-            callbackPayment: $values['callback_payment'],
+            (string) $values['invoice_type'],
+            'order' === $values['variable_source'],
+            1 == $values['set_invoice_paid'],
+            (bool) $values['update_addressbook'],
+            (bool) $values['add_rounding'],
+            (string) $values['invoice_language'],
+            $this->identifier($values['sequence_id']),
+            (string) ($values['issued_by'] ?: ''),
+            (string) ($values['issued_by_phone'] ?: ''),
+            (string) ($values['issued_by_web'] ?: ''),
+            (string) ($values['issued_by_email'] ?: ''),
+            $this->identifier($values['logo_id']),
+            $values['bank_id'] ? $this->identifier($values['bank_id']) : null,
+            $this->identifier($values['product_syntetic']),
+            $this->identifier($values['product_analytic']),
+            $this->identifier($values['carrier_syntetic']),
+            $this->identifier($values['carrier_analytic']),
+            $values['by_square'],
+            $values['online_payment'],
+            $values['paypal'],
+            $values['callback_payment'],
         );
     }
 
-    private function identifier(string|int|bool $value): string|int
+    /**
+     * @param string|int|bool $value
+     * @return string|int
+     */
+    private function identifier($value)
     {
+        if (!(is_string($value) || is_int($value) || is_bool($value))) {
+            throw new \TypeError('Invalid type for $value.');
+        }
         if (!$value) {
             return '';
         }

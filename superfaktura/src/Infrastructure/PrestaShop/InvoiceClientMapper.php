@@ -29,10 +29,13 @@ use Customer;
  *     update_addressbook: bool
  * }
  */
-final readonly class InvoiceClientMapper
+final class InvoiceClientMapper
 {
-    public function __construct(private LegacyCountryIdMapper $countries)
+    private LegacyCountryIdMapper $countries;
+
+    public function __construct(LegacyCountryIdMapper $countries)
     {
+        $this->countries = $countries;
     }
 
     /** @return ClientPayload */
@@ -40,7 +43,7 @@ final readonly class InvoiceClientMapper
         Customer $customer,
         Address $billing,
         Address $delivery,
-        bool $updateAddressBook,
+        bool $updateAddressBook
     ): array {
         $taxId = '';
         $vatId = '';

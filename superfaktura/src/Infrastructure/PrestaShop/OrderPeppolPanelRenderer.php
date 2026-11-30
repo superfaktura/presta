@@ -23,7 +23,7 @@ final class OrderPeppolPanelRenderer
         bool $canRefresh,
         array $labels,
         ?ManualPeppolStatusRefreshOutcome $notice,
-        DateTimeZone $timezone,
+        DateTimeZone $timezone
     ): string {
         ob_start();
 

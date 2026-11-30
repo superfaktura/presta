@@ -25,12 +25,15 @@ final class ShopContextRunner
         }
 
         $previousContext = Shop::getContext();
-        $previousId = match ($previousContext) {
-            Shop::CONTEXT_SHOP => Shop::getContextShopID(),
-            Shop::CONTEXT_GROUP => Shop::getContextShopGroupID(),
-            Shop::CONTEXT_ALL => null,
-            default => throw new LogicException('The current shop context is unavailable.'),
-        };
+        if (Shop::CONTEXT_SHOP === $previousContext) {
+            $previousId = Shop::getContextShopID();
+        } elseif (Shop::CONTEXT_GROUP === $previousContext) {
+            $previousId = Shop::getContextShopGroupID();
+        } elseif (Shop::CONTEXT_ALL === $previousContext) {
+            $previousId = null;
+        } else {
+            throw new LogicException('The current shop context is unavailable.');
+        }
 
         try {
             Shop::setContext(Shop::CONTEXT_SHOP, $shopId);

@@ -6,12 +6,22 @@ namespace SuperFaktura\PrestaShop\Domain\ValueObject;
 
 use InvalidArgumentException;
 
-final readonly class InvoiceId
+final class InvoiceId
 {
-    public function __construct(public int $value)
+    use \SuperFaktura\PrestaShop\Domain\ValueObject\ImmutableProperties;
+
+    private int $value;
+
+    public function __construct(int $value)
     {
+        $this->value = $value;
         if (0 >= $value) {
             throw new InvalidArgumentException('A positive SuperFaktura invoice ID is required.');
         }
+    }
+
+    public function value(): int
+    {
+        return $this->value;
     }
 }

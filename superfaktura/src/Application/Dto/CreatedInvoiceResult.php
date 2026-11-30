@@ -4,11 +4,26 @@ declare(strict_types=1);
 
 namespace SuperFaktura\PrestaShop\Application\Dto;
 
-final readonly class CreatedInvoiceResult
+final class CreatedInvoiceResult
 {
-    public function __construct(
-        public CreatedInvoice $invoice,
-        public ?string $recipientEmail,
-    ) {
+    use \SuperFaktura\PrestaShop\Domain\ValueObject\ImmutableProperties;
+
+    private CreatedInvoice $invoice;
+    private ?string $recipientEmail;
+
+    public function __construct(CreatedInvoice $invoice, ?string $recipientEmail)
+    {
+        $this->invoice = $invoice;
+        $this->recipientEmail = $recipientEmail;
+    }
+
+    public function invoice(): CreatedInvoice
+    {
+        return $this->invoice;
+    }
+
+    public function recipientEmail(): ?string
+    {
+        return $this->recipientEmail;
     }
 }

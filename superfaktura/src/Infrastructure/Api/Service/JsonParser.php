@@ -12,8 +12,8 @@ final class JsonParser
     public function parse(string $body): ?stdClass
     {
         try {
-            $payload = json_decode($body, flags: JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
+            $payload = json_decode($body, null, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $ignored) {
             return null;
         }
 

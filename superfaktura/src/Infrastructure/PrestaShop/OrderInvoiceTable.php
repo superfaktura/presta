@@ -6,12 +6,14 @@ namespace SuperFaktura\PrestaShop\Infrastructure\PrestaShop;
 
 use Db;
 
-final readonly class OrderInvoiceTable
+final class OrderInvoiceTable
 {
+    private PrestaShopDb $db;
     public const NAME = 'superfaktura_order_invoice';
 
-    public function __construct(private PrestaShopDb $db)
+    public function __construct(PrestaShopDb $db)
     {
+        $this->db = $db;
     }
 
     public function create(): bool

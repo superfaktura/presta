@@ -7,7 +7,7 @@ namespace SuperFaktura\PrestaShop\Infrastructure\PrestaShop;
 use Closure;
 use LogicException;
 
-final readonly class PrestaShopDb
+final class PrestaShopDb
 {
     private string $prefix;
     private Closure $execute;
@@ -56,7 +56,7 @@ final readonly class PrestaShopDb
     }
 
     /** @return list<array<string, mixed>>|false */
-    public function fetchAll(string $sql): array|false
+    public function fetchAll(string $sql)
     {
         $rows = ($this->executeS)($sql, true, false);
 

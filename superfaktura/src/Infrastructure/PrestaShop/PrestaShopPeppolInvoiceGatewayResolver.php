@@ -11,33 +11,36 @@ use SuperFaktura\PrestaShop\Application\Dto\CreatedInvoice;
 use SuperFaktura\PrestaShop\Domain\ValueObject\OrderReference;
 use SuperFaktura\PrestaShop\Infrastructure\SuperFaktura\PeppolInvoiceGatewayFactory;
 
-final readonly class PrestaShopPeppolInvoiceGatewayResolver implements PeppolInvoiceGatewayResolverInterface
+final class PrestaShopPeppolInvoiceGatewayResolver implements PeppolInvoiceGatewayResolverInterface
 {
-    public function __construct(
-        private PeppolInvoiceGatewayFactory $factory,
-        private string $moduleName,
-    ) {
+    private PeppolInvoiceGatewayFactory $factory;
+    private string $moduleName;
+
+    public function __construct(PeppolInvoiceGatewayFactory $factory, string $moduleName)
+    {
+        $this->factory = $factory;
+        $this->moduleName = $moduleName;
     }
 
     public function forInvoice(
         OrderReference $order,
-        CreatedInvoice $invoice,
+        CreatedInvoice $invoice
     ): PeppolInvoiceGatewayInterface {
-        $configuration = (new ModuleConfigurationStore())->loadForShop($order->shopId);
+        $configuration = (new ModuleConfigurationStore())->loadForShop($order->shopId());
         $useSandbox = 1 == $configuration['use_sandbox'];
 
-        if ($invoice->useSandbox !== $useSandbox) {
+        if ($invoice->useSandbox() !== $useSandbox) {
             throw new RuntimeException(
                 'The configured SuperFaktura environment differs from the invoice environment.',
             );
         }
 
         return $this->factory->create(
-            email: (string) $configuration['email'],
-            apiKey: (string) $configuration['apikey'],
-            companyId: (string) $invoice->companyId,
-            moduleName: $this->moduleName,
-            useSandbox: $useSandbox,
+            (string) $configuration['email'],
+            (string) $configuration['apikey'],
+            (string) $invoice->companyId(),
+            $this->moduleName,
+            $useSandbox,
         );
     }
 }

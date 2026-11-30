@@ -10,10 +10,13 @@ use SuperFaktura\PrestaShop\Application\Dto\OrderPaymentDetails;
 use SuperFaktura\PrestaShop\Domain\ValueObject\OrderReference;
 use UnexpectedValueException;
 
-final readonly class DbOrderPaymentDetailsRepository implements OrderPaymentDetailsRepositoryInterface
+final class DbOrderPaymentDetailsRepository implements OrderPaymentDetailsRepositoryInterface
 {
-    public function __construct(private PrestaShopDb $db)
+    private PrestaShopDb $db;
+
+    public function __construct(PrestaShopDb $db)
     {
+        $this->db = $db;
     }
 
     public function find(OrderReference $order): ?OrderPaymentDetails
@@ -26,8 +29,8 @@ final readonly class DbOrderPaymentDetailsRepository implements OrderPaymentDeta
               LIMIT 1',
             $this->db->table('orders'),
             $this->db->table('currency'),
-            $order->orderId,
-            $order->shopId,
+            $order->orderId(),
+            $order->shopId(),
         ));
 
         if (false === $rows) {

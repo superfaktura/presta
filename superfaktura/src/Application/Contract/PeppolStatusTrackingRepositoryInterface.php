@@ -16,12 +16,13 @@ interface PeppolStatusTrackingRepositoryInterface
     public function begin(
         OrderReference $order,
         CreatedInvoice $invoice,
-        DateTimeImmutable $now,
+        DateTimeImmutable $now
     ): PeppolStatusJob;
 
+    /** @param PeppolSendReceipt|PeppolInvoiceStatus $result */
     public function recordSubmission(
         PeppolStatusJob $job,
-        PeppolSendReceipt|PeppolInvoiceStatus $result,
-        DateTimeImmutable $now,
+        $result,
+        DateTimeImmutable $now
     ): void;
 }

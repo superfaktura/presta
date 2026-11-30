@@ -43,6 +43,6 @@ try {
         $processed,
     ));
 } catch (\Throwable $exception) {
-    fwrite(STDERR, 'Peppol polling failed: ' . $exception::class . PHP_EOL);
+    fwrite(STDERR, 'Peppol polling failed: ' . get_class($exception) . PHP_EOL);
     exit(1);
 }

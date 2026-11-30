@@ -10,8 +10,9 @@ use SuperFaktura\PrestaShop\Application\Exception\SuperFakturaTransportException
 use SuperFaktura\PrestaShop\Infrastructure\Api\HttpResponse;
 use SuperFaktura\PrestaShop\Infrastructure\SuperFaktura\ClientInterface;
 
-final readonly class CurlClient implements ClientInterface
+final class CurlClient implements ClientInterface
 {
+    private string $authorizationHeader;
     private const PRODUCTION_BASE_URL = 'https://moja.superfaktura.sk';
     private const SANDBOX_BASE_URL = 'https://sandbox.superfaktura.sk';
 
@@ -20,8 +21,9 @@ final readonly class CurlClient implements ClientInterface
     public function __construct(
         bool $useSandbox,
         #[SensitiveParameter]
-        private string $authorizationHeader,
+        string $authorizationHeader
     ) {
+        $this->authorizationHeader = $authorizationHeader;
         $this->baseUrl = $useSandbox
             ? self::SANDBOX_BASE_URL
             : self::PRODUCTION_BASE_URL;
@@ -34,13 +36,13 @@ final readonly class CurlClient implements ClientInterface
 
     public function postJson(string $path, string $body): HttpResponse
     {
-        return $this->request('POST', $path, jsonBody: $body);
+        return $this->request('POST', $path, $body);
     }
 
     /** @param array<string, string> $fields */
     public function postForm(string $path, array $fields): HttpResponse
     {
-        return $this->request('POST', $path, formFields: $fields);
+        return $this->request('POST', $path, null, $fields);
     }
 
     /** @param array<string, string>|null $formFields */
@@ -48,7 +50,7 @@ final readonly class CurlClient implements ClientInterface
         string $method,
         string $path,
         ?string $jsonBody = null,
-        ?array $formFields = null,
+        ?array $formFields = null
     ): HttpResponse {
         $headers = [
             'Authorization: ' . $this->authorizationHeader,
@@ -99,11 +101,15 @@ final readonly class CurlClient implements ClientInterface
             }
 
             return new HttpResponse(
-                statusCode: (int) curl_getinfo($handle, CURLINFO_HTTP_CODE),
-                body: $responseBody,
+                (int) curl_getinfo($handle, CURLINFO_HTTP_CODE),
+                $responseBody,
             );
         } finally {
-            curl_close($handle);
+            if (PHP_VERSION_ID < 80000) {
+                curl_close($handle);
+            }
+            // PHP 8 releases CurlHandle objects automatically.
+            unset($handle);
         }
     }
 }

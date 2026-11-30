@@ -11,19 +11,23 @@ use SuperFaktura\PrestaShop\Application\Dto\PeppolInvoiceStatus;
 use SuperFaktura\PrestaShop\Application\Dto\PeppolSendReceipt;
 use SuperFaktura\PrestaShop\Domain\ValueObject\OrderReference;
 
-final readonly class ProcessCreatedOrderInvoiceHandler
+final class ProcessCreatedOrderInvoiceHandler
 {
-    public function __construct(
-        private OrderInvoiceRepositoryInterface $invoices,
-        private PeppolInvoiceGatewayResolverInterface $gateways,
-    ) {
+    private OrderInvoiceRepositoryInterface $invoices;
+    private PeppolInvoiceGatewayResolverInterface $gateways;
+
+    public function __construct(OrderInvoiceRepositoryInterface $invoices, PeppolInvoiceGatewayResolverInterface $gateways)
+    {
+        $this->invoices = $invoices;
+        $this->gateways = $gateways;
     }
 
+    /** @return PeppolSendReceipt|PeppolInvoiceStatus|null */
     public function __invoke(
         OrderReference $order,
         CreatedInvoice $invoice,
-        bool $sendViaPeppol,
-    ): PeppolSendReceipt|PeppolInvoiceStatus|null {
+        bool $sendViaPeppol
+    ) {
         $this->invoices->save($order, $invoice);
 
         if (!$sendViaPeppol) {
@@ -32,6 +36,6 @@ final readonly class ProcessCreatedOrderInvoiceHandler
 
         $gateway = $this->gateways->forInvoice($order, $invoice);
 
-        return (new SubmitPeppolInvoiceHandler($gateway))($invoice->invoiceId);
+        return (new SubmitPeppolInvoiceHandler($gateway))($invoice->invoiceId());
     }
 }

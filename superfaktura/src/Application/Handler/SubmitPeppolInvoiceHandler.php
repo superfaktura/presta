@@ -10,22 +10,29 @@ use SuperFaktura\PrestaShop\Application\Dto\PeppolSendReceipt;
 use SuperFaktura\PrestaShop\Application\Exception\PeppolApiRejectedRequest;
 use SuperFaktura\PrestaShop\Domain\ValueObject\InvoiceId;
 
-final readonly class SubmitPeppolInvoiceHandler
+final class SubmitPeppolInvoiceHandler
 {
-    public function __construct(private PeppolInvoiceGatewayInterface $gateway)
+    private PeppolInvoiceGatewayInterface $gateway;
+
+    public function __construct(PeppolInvoiceGatewayInterface $gateway)
     {
+        $this->gateway = $gateway;
     }
 
-    public function __invoke(InvoiceId $invoiceId): PeppolSendReceipt|PeppolInvoiceStatus
+    /** @return PeppolSendReceipt|PeppolInvoiceStatus */
+    public function __invoke(InvoiceId $invoiceId)
     {
         try {
             return $this->gateway->submit($invoiceId);
         } catch (PeppolApiRejectedRequest $exception) {
-            return match ($exception->errorCode) {
+            if (in_array($exception->errorCode(), [
                 'peppol.send_already_pending',
-                'peppol.invoice_already_sent' => $this->gateway->status($invoiceId),
-                default => throw $exception,
-            };
+                'peppol.invoice_already_sent',
+            ], true)) {
+                return $this->gateway->status($invoiceId);
+            }
+
+            throw $exception;
         }
     }
 }

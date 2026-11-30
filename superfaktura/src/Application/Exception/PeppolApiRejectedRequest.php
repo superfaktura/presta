@@ -11,18 +11,30 @@ use SuperFaktura\PrestaShop\Domain\ValueObject\PeppolOperationId;
 
 final class PeppolApiRejectedRequest extends RuntimeException
 {
+    private int $httpStatus;
+    private ?string $errorCode;
+    private ?string $errorMessage;
+    private ?string $reason;
+    private ?PeppolOperationId $operationId;
+    private ?PeppolSendStatus $operationStatus;
     /** @var list<string> */
-    private readonly array $issues;
+    private array $issues;
 
     public function __construct(
-        public readonly int $httpStatus,
-        public readonly ?string $errorCode,
-        public readonly ?string $errorMessage,
-        public readonly ?string $reason,
-        public readonly ?PeppolOperationId $operationId,
-        public readonly ?PeppolSendStatus $operationStatus,
-        string ...$issues,
+        int $httpStatus,
+        ?string $errorCode,
+        ?string $errorMessage,
+        ?string $reason,
+        ?PeppolOperationId $operationId,
+        ?PeppolSendStatus $operationStatus,
+        string ...$issues
     ) {
+        $this->httpStatus = $httpStatus;
+        $this->errorCode = $errorCode;
+        $this->errorMessage = $errorMessage;
+        $this->reason = $reason;
+        $this->operationId = $operationId;
+        $this->operationStatus = $operationStatus;
         parent::__construct(
             sprintf('SuperFaktura Peppol API returned HTTP %d.', $httpStatus),
         );
@@ -34,5 +46,35 @@ final class PeppolApiRejectedRequest extends RuntimeException
     public function issues(): Generator
     {
         yield from $this->issues;
+    }
+
+    public function httpStatus(): int
+    {
+        return $this->httpStatus;
+    }
+
+    public function errorCode(): ?string
+    {
+        return $this->errorCode;
+    }
+
+    public function errorMessage(): ?string
+    {
+        return $this->errorMessage;
+    }
+
+    public function reason(): ?string
+    {
+        return $this->reason;
+    }
+
+    public function operationId(): ?PeppolOperationId
+    {
+        return $this->operationId;
+    }
+
+    public function operationStatus(): ?PeppolSendStatus
+    {
+        return $this->operationStatus;
     }
 }

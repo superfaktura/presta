@@ -18,14 +18,14 @@ final class PeppolInvoiceGatewayFactory
         string $apiKey,
         string $companyId,
         string $moduleName,
-        bool $useSandbox,
+        bool $useSandbox
     ): PeppolInvoiceGatewayInterface {
         $client = (new SuperFakturaClientFactory())->create(
-            email: $email,
-            apiKey: $apiKey,
-            companyId: $companyId,
-            moduleName: $moduleName,
-            useSandbox: $useSandbox,
+            $email,
+            $apiKey,
+            $companyId,
+            $moduleName,
+            $useSandbox,
         );
 
         return new PeppolInvoiceGateway(

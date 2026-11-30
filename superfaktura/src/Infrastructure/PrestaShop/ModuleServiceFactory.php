@@ -14,19 +14,23 @@ use SuperFaktura\PrestaShop\Infrastructure\SuperFaktura\PeppolInvoiceGatewayFact
 use SuperFaktura\PrestaShop\Infrastructure\SuperFaktura\SuperFakturaClientFactory;
 use SuperFaktura\PrestaShop\Application\Handler\GetOrderInvoicePeppolStatusHandler;
 use SuperFaktura\PrestaShop\Application\Handler\PollPeppolInvoiceStatusHandler;
-final readonly class ModuleServiceFactory
+final class ModuleServiceFactory
 {
-    public function __construct(
-        private string $moduleVersion,
-        private string $prestaShopVersion,
-        private string $applicationTitle,
-    ) {
+    private string $moduleVersion;
+    private string $prestaShopVersion;
+    private string $applicationTitle;
+
+    public function __construct(string $moduleVersion, string $prestaShopVersion, string $applicationTitle)
+    {
+        $this->moduleVersion = $moduleVersion;
+        $this->prestaShopVersion = $prestaShopVersion;
+        $this->applicationTitle = $applicationTitle;
     }
 
     /** @param array<string, string|int|bool> $configuration */
     public function createOrderInvoiceService(
         #[SensitiveParameter]
-        array $configuration,
+        array $configuration
     ): CreateOrderInvoiceService {
         $options = (new InvoiceCreationOptionsFactory())
             ->fromConfiguration($configuration);
@@ -55,30 +59,30 @@ final readonly class ModuleServiceFactory
     /** @param array<string, string|int|bool> $configuration */
     public function createInvoiceGateway(
         #[SensitiveParameter]
-        array $configuration,
+        array $configuration
     ): InvoiceGateway {
         $parser = new JsonParser();
         $useSandbox = 1 == $configuration['use_sandbox'];
 
         $client = (new SuperFakturaClientFactory())->create(
-            email: (string) $configuration['email'],
-            apiKey: (string) $configuration['apikey'],
-            companyId: (string) $configuration['company_id'],
-            moduleName: 'PrestaShop ' . $this->moduleVersion,
-            useSandbox: $useSandbox,
+            (string) $configuration['email'],
+            (string) $configuration['apikey'],
+            (string) $configuration['company_id'],
+            'PrestaShop ' . $this->moduleVersion,
+            $useSandbox,
         );
 
         return new InvoiceGateway(
-            request: new LegacyApiRequest(
-                client: $client,
-                parser: $parser,
-                applicationTitle: $this->applicationTitle,
-                moduleIdentification: 'PrestaShop: ' . $this->prestaShopVersion
+            new LegacyApiRequest(
+                $client,
+                $parser,
+                $this->applicationTitle,
+                'PrestaShop: ' . $this->prestaShopVersion
                                       . ' module: ' . $this->moduleVersion . ' ',
             ),
-            parser: $parser,
-            mapper: new CreatedInvoiceResponseMapper(),
-            useSandbox: $useSandbox,
+            $parser,
+            new CreatedInvoiceResponseMapper(),
+            $useSandbox,
         );
     }
 
@@ -102,7 +106,7 @@ final readonly class ModuleServiceFactory
     /** @param array<string, string|int|bool> $configuration */
     public function createRecordOrderInvoicePaymentHandler(
         #[SensitiveParameter]
-        array $configuration,
+        array $configuration
     ): RecordOrderInvoicePaymentHandler {
         return new RecordOrderInvoicePaymentHandler(
             new DbOrderPaymentDetailsRepository(new PrestaShopDb()),

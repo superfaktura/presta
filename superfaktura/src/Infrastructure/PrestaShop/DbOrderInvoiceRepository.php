@@ -13,15 +13,18 @@ use SuperFaktura\PrestaShop\Domain\ValueObject\InvoiceId;
 use SuperFaktura\PrestaShop\Domain\ValueObject\OrderReference;
 use UnexpectedValueException;
 
-final readonly class DbOrderInvoiceRepository implements OrderInvoiceRepositoryInterface
+final class DbOrderInvoiceRepository implements OrderInvoiceRepositoryInterface
 {
-    public function __construct(private PrestaShopDb $db)
+    private PrestaShopDb $db;
+
+    public function __construct(PrestaShopDb $db)
     {
+        $this->db = $db;
     }
 
     public function save(OrderReference $order, CreatedInvoice $invoice): void
     {
-        if (0 >= $invoice->companyId) {
+        if (0 >= $invoice->companyId()) {
             throw new InvalidArgumentException('A positive SuperFaktura company ID is required.');
         }
 
@@ -31,11 +34,11 @@ final readonly class DbOrderInvoiceRepository implements OrderInvoiceRepositoryI
              VALUES (%d, %d, %d, %d, %d)
              ON DUPLICATE KEY UPDATE sf_invoice_id = sf_invoice_id',
             $table,
-            $order->shopId,
-            $order->orderId,
-            (int) $invoice->useSandbox,
-            $invoice->companyId,
-            $invoice->invoiceId->value,
+            $order->shopId(),
+            $order->orderId(),
+            (int) $invoice->useSandbox(),
+            $invoice->companyId(),
+            $invoice->invoiceId()->value(),
         );
 
         if (false === $this->db->execute($sql)) {
@@ -53,8 +56,8 @@ final readonly class DbOrderInvoiceRepository implements OrderInvoiceRepositoryI
              WHERE id_shop = %d AND id_order = %d
              ORDER BY use_sandbox, sf_company_id, sf_invoice_id',
             $table,
-            $order->shopId,
-            $order->orderId,
+            $order->shopId(),
+            $order->orderId(),
         );
 
         $rows = $this->db->fetchAll($sql);

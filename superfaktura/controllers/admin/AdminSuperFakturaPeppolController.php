@@ -77,7 +77,7 @@ class AdminSuperFakturaPeppolController extends ModuleAdminController
             $outcome = $factory
                 ->createManualPeppolStatusRefreshService()
                 ->refresh($reference, $invoice);
-        } catch (OutOfBoundsException) {
+        } catch (OutOfBoundsException $ignored) {
             $this->reject(404, $labels['not_linked']);
         } catch (Throwable $exception) {
             (new OrderInvoiceLogger())->report(
@@ -87,10 +87,10 @@ class AdminSuperFakturaPeppolController extends ModuleAdminController
                 $exception,
             );
 
-            $outcome = ManualPeppolStatusRefreshOutcome::FAILED;
+            $outcome = ManualPeppolStatusRefreshOutcome::failed();
         }
 
-        $this->context->cookie->{'sf_peppol_result_' . $orderId} = $outcome->value;
+        $this->context->cookie->{'sf_peppol_result_' . $orderId} = $outcome->value();
         $this->context->cookie->write();
 
         $url = $this->context->link->getAdminLink('AdminOrders', true, [], [
@@ -122,7 +122,8 @@ class AdminSuperFakturaPeppolController extends ModuleAdminController
         return $id;
     }
 
-    protected function reject(int $status, string $message): never
+    /** @return never */
+    protected function reject(int $status, string $message)
     {
         http_response_code($status);
         header('Content-Type: text/plain; charset=UTF-8');

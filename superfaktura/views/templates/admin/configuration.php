@@ -24,7 +24,7 @@ $checked = static fn (string $field): string => 1 == ($values[$field] ?? 0)
     ? ' checked="checked"'
     : '';
 
-$selected = static fn (string $field, int|string $option): string => $option == ($values[$field] ?? null)
+$selected = static fn (string $field, $option): string => $option == ($values[$field] ?? null)
     ? ' selected="selected"'
     : '';
 

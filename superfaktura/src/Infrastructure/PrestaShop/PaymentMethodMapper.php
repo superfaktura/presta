@@ -14,6 +14,6 @@ final class PaymentMethodMapper
     public function isCashOnDelivery(string $payment): bool
     {
         return 'Cash on delivery' === $payment
-               || str_contains(strtolower($payment), 'dobier');
+               || false !== strpos(strtolower($payment), 'dobier');
     }
 }

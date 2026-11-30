@@ -17,15 +17,22 @@ use SuperFaktura\PrestaShop\Domain\Enum\PeppolSendStatus;
 use SuperFaktura\PrestaShop\Domain\ValueObject\OrderReference;
 use SuperFaktura\PrestaShop\Domain\ValueObject\PeppolOperationId;
 
-final readonly class PollPeppolInvoiceStatusHandler
+final class PollPeppolInvoiceStatusHandler
 {
+    private GetOrderInvoicePeppolStatusHandler $getStatus;
+    private int $maxAttempts;
+    private int $intervalSeconds;
     public const MAX_ATTEMPTS = 10;
     public const INTERVAL_SECONDS = 120;
+
     public function __construct(
-        private GetOrderInvoicePeppolStatusHandler $getStatus,
-        private int $maxAttempts = self::MAX_ATTEMPTS,
-        private int $intervalSeconds = self::INTERVAL_SECONDS,
+        GetOrderInvoicePeppolStatusHandler $getStatus,
+        int $maxAttempts = self::MAX_ATTEMPTS,
+        int $intervalSeconds = self::INTERVAL_SECONDS
     ) {
+        $this->getStatus = $getStatus;
+        $this->maxAttempts = $maxAttempts;
+        $this->intervalSeconds = $intervalSeconds;
         if (1 > $maxAttempts || 1 > $intervalSeconds) {
             throw new InvalidArgumentException('Polling attempts and interval must be positive.');
         }
@@ -36,20 +43,20 @@ final readonly class PollPeppolInvoiceStatusHandler
         CreatedInvoice $invoice,
         ?PeppolOperationId $operationId,
         int $attempt,
-        DateTimeImmutable $checkedAt,
+        DateTimeImmutable $checkedAt
     ): PeppolStatusPollResult {
         if (1 > $attempt || $this->maxAttempts < $attempt) {
             throw new InvalidArgumentException('Polling attempt is out of range.');
         }
 
         $status = $this->readStatus($order, $invoice);
-        $observedOperationId = $status?->operationId;
+        $observedOperationId = null === $status ? null : $status->operationId();
 
         if (
             null === $observedOperationId
             || (
                 null !== $operationId
-                && 0 !== strcasecmp($observedOperationId->value, $operationId->value)
+                && 0 !== strcasecmp($observedOperationId->value(), $operationId->value())
             )
         ) {
             $status = null;
@@ -57,17 +64,17 @@ final readonly class PollPeppolInvoiceStatusHandler
 
         if (null !== $status && $status->isFinal()) {
             return new PeppolStatusPollResult(
-                PeppolStatusPollOutcome::FINISHED,
+                PeppolStatusPollOutcome::finished(),
                 $status,
             );
         }
 
         if ($this->maxAttempts === $attempt) {
-            return new PeppolStatusPollResult(PeppolStatusPollOutcome::EXHAUSTED, $status);
+            return new PeppolStatusPollResult(PeppolStatusPollOutcome::exhausted(), $status);
         }
 
         return new PeppolStatusPollResult(
-            PeppolStatusPollOutcome::RETRY,
+            PeppolStatusPollOutcome::retry(),
             $status,
             $checkedAt->add(new DateInterval('PT' . $this->intervalSeconds . 'S')),
         );
@@ -77,10 +84,10 @@ final readonly class PollPeppolInvoiceStatusHandler
     {
         try {
             return ($this->getStatus)($order, $invoice);
-        } catch (SuperFakturaTransportException) {
+        } catch (SuperFakturaTransportException $ignored) {
             return null;
         } catch (PeppolApiRejectedRequest $exception) {
-            if (500 > $exception->httpStatus || 599 < $exception->httpStatus) {
+            if (500 > $exception->httpStatus() || 599 < $exception->httpStatus()) {
                 throw $exception;
             }
 
@@ -90,7 +97,7 @@ final readonly class PollPeppolInvoiceStatusHandler
 
     private function isFinal(PeppolInvoiceStatus $status): bool
     {
-        return PeppolSendStatus::FAILED === $status->status
-               || in_array($status->providerStatus, ['accepted', 'rejected', 'failed_delivery'], true);
+        return PeppolSendStatus::failed() === $status->status()
+               || in_array($status->providerStatus(), ['accepted', 'rejected', 'failed_delivery'], true);
     }
 }
