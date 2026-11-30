@@ -1,6 +1,6 @@
 Modul SuperFaktura pre PrestaShop
 
-Aktualny instalacny postup, PHP poziadavky a cron su v README.md v koreni repozitara.
+Instalacny postup, PHP poziadavky a cron su v README.md. V repozitari je v koreni projektu, v instalacnom ZIP baliku je prilozeny priamo v adresari superfaktura/.
 
 Do adresara modules/ testovacieho shopu nakopirujte cely adresar superfaktura/ vratane src/, views/, controllers/, upgrade/, bin/ a autoload.php. Samotny subor superfaktura.php nestaci.
 

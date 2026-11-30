@@ -1,20 +1,10 @@
 # SuperFaktura pre PrestaShop
 
-Rozpracovana verzia modulu prepaja vytvorenie faktury, zapis uhrady a dobropis so SuperFakturou. Volitelne odosiela vytvorene riadne faktury cez Peppol a zobrazuje ich stav pri objednavke.
+Modul prepaja vytvorenie faktury, zapis uhrady a dobropis so SuperFakturou. Volitelne odosiela vytvorene riadne faktury cez Peppol a zobrazuje ich stav pri objednavke.
 
 ## PHP a PrestaShop
 
-Zdrojovy kod pouziva syntax kompatibilnu s PHP 7.4. Rovnaka implementacia sa testuje na PHP 7.4 a 8.0 az 8.5. Zakaznik nepotrebuje Composer ani samostatny legacy balicek.
-
-Cielove kombinacie pre integracne testovanie:
-
-| PrestaShop | PHP |
-|---|---|
-| 1.7.8.x | 7.4 |
-| 8.x | 8.1 |
-| 9.x | Podla kompatibility konkretneho vydania PrestaShopu |
-
-Uspesne PHP testy nepotvrdzuju kompatibilitu s konkretnym PrestaShopom. Pred vydanim treba overit instalaciu, upgrade, objednavkove hooky, opravnenia, admin routing a cron na skutocnom shope. Starsie verzie PrestaShopu zatial nie su sucastou tohto ciela.
+Zdrojovy kod pouziva syntax kompatibilnu s PHP 7.4. Rovnaka implementacia sa testuje na PHP 7.4 a 8.0 az 8.5. 
 
 ## Instalacia a upgrade
 
@@ -68,8 +58,6 @@ composer test
 composer build
 ```
 
-PHPStan 2.3.7 je zamknuty v `composer.lock`; kontroluje produkcny modul aj build skript na urovni 9 pre PHP 7.4 az 8.5. Deklaracie pouziteho PrestaShop API su v `tools/phpstan/prestashop.stub` a vychadzaju z oficialneho jadra 1.7.8.11. Nevykonavaju sa pri behu modulu a nenahradzaju integracny test. Konfiguracia nema baseline ani ignorovane chyby. Defenzivne kontroly PHPDoc union typov zostavaju zapnute za behu, preto analyza nepovazuje samotny PHPDoc za zaruku spravneho vstupu.
+PHPStan 2.3.7 je zamknuty v `composer.lock`; kontroluje produkcny modul aj build skript na urovni 9 pre PHP 7.4 az 8.5. Deklaracie pouziteho PrestaShop API su v `tools/phpstan/prestashop.stub` a vychadzaju z oficialneho jadra 1.7.8.11. Subor sa iba skenuje cez `scanFiles`; nesmie sa nacitat cez `require` v module ani testoch. Pri rozsireni deklaracii over signaturu v skutocnom jadre. Deklaracie nenahradzaju integracny test routingu, opravneni, hookov ani MySQL. Konfiguracia nema baseline ani ignorovane chyby. Defenzivne kontroly PHPDoc union typov zostavaju zapnute za behu, preto analyza nepovazuje samotny PHPDoc za zaruku spravneho vstupu.
 
 `composer build` vytvori `dist/superfaktura-1.7.8.zip` so spravnym korenovym adresarom `superfaktura/`, vsetkymi subormi modulu a README. Build vyzaduje PHP rozsirenia zip a SimpleXML. Vygenerovanie balika este nepotvrdzuje jeho instalaciu na skutocnom shope.
-
-Rozsah review a otvorene kroky pred vydanim su v `docs/review/PR3-READINESS.md`; navrh popisu PR je v `docs/review/PR3-DESCRIPTION.md`.

@@ -3,3 +3,6 @@
 /phpstan.neon
 /handover/
 /dist/
+.idea/
+.vscode/
+*.iml
