@@ -1,6 +1,6 @@
 # PR #3 – priprava na review
 
-Datum: 2026-11-30. Vstupny head: `e60b9d7ac2fe576994fbff85cbd26909249c2742`, vetva `SP-650-eInvoice-refactor`, ciel `master`.
+Datum: 2026-11-30. Overeny implementacny head: `fa0437289782e75412ab6298d1771be77cb3b414`, vetva `SP-650-eInvoice-refactor`, ciel `master`. Priprava povodne vychadzala z `e60b9d7ac2fe576994fbff85cbd26909249c2742`; aktualny head obsahuje cely overeny doplnok.
 
 PR je stale draft. Jeho sucasny popis je iba „added eInvoice support and refactor“; navrh nahrady je v `PR3-DESCRIPTION.md`. Odporucany nazov: **SP-650: Peppol v PrestaShope, refaktor a podpora PHP 7.4**.
 
@@ -22,7 +22,7 @@ PR je stale draft. Jeho sucasny popis je iba „added eInvoice support and refac
 
 Podpora historickych faktur sa automaticky nedoplna: panel pracuje s ulozenymi vazbami vytvorenymi novym modulom. Manualne opakovane odoslanie nie je sucastou rozsahu; manualna obnova cita stav.
 
-## Pripraveny doplnkovy patch
+## Zapracovana priprava na review
 
 - PHPStan 2.3.7, level 9, analyza celeho produkcneho modulu vratane sablon/controlleru a build skriptu.
 - Rozsah analyzy PHP 7.4–8.5. `treatPhpDocTypesAsCertain: false` ponechava zmysel defenzivnej validacie PHPDoc union typov na PHP 7.4. Nie je pouzity baseline ani `ignoreErrors`.
@@ -35,11 +35,11 @@ Podpora historickych faktur sa automaticky nedoplna: panel pracuje s ulozenymi v
 
 ## Overenie
 
-Na vstupnom heade bol cez GitHub API potvrdeny uspech vsetkych siedmich PHP jobov 7.4 a 8.0–8.5: [CI run](https://github.com/superfaktura/presta/actions/runs/46389967867). V PR zatial nebol PHPStan job.
+Na aktualnom heade bol cez GitHub API potvrdeny uspech vsetkych siedmich PHP jobov 7.4 a 8.0–8.5 aj noveho `static-analysis` jobu, ktory spusta Composer install, PHPStan a build modulu: [PR CI run](https://github.com/superfaktura/presta/actions/runs/46395598288). Uspesne skoncilo vsetkych osem jobov; zelena je aj samostatna push pipeline. Vsetkych 113 sledovanych suborov aktualneho headu sa zhoduje s predtym overenym vysledkom pripravy.
 
 Priprava bola overena samostatne lokalnym PHP CLI vo WebAssembly. PHPStan 2.3.7 na urovni 9 skoncil s **0 chybami** v 76 produkcnych PHP suboroch a build skripte. Vsetkych **489 kontrol** preslo na kazdej z verzii PHP **7.4.33, 8.0.30, 8.1.34, 8.2.35, 8.3.36, 8.4.27 a 8.5.12**. Samostatny syntax/autoload test na kazdej verzii overil 76 suborov a 67 deklaracii bez zlyhania.
 
-PrestaShop core a HTTP su simulovane; SQL bezi nad SQLite po preklade MySQL syntaxe, named locks su simulovane. Nainstalovany PHPStan z `composer.lock` bol spusteny priamo cez jeho CLI s `--debug`, aby nepotreboval worker procesy. GitHub po aplikovani patchu spusti standardny `composer analyse` na native PHP. Novy PHPStan CI job zatial nebol odoslany ani spusteny na GitHube.
+PrestaShop core a HTTP su simulovane; SQL bezi nad SQLite po preklade MySQL syntaxe, named locks su simulovane. Pri povodnom lokalnom overeni bol PHPStan z `composer.lock` spusteny priamo cez jeho CLI s `--debug`, aby nepotreboval worker procesy. Aktualny GitHub CI uz overil standardny `composer analyse` na native PHP. Autor nasledne potvrdil uspesny `composer test` so vsetkymi 489 kontrolami a syntax/autoload na native PHP 8.3.6.
 
 ```sh
 composer install --no-interaction --prefer-dist --no-scripts --no-plugins
@@ -73,4 +73,4 @@ Nezavislou UX otazkou zostava zobrazenie trvaleho odmietnutia Peppol submission 
 
 ## Odporucanie pre review
 
-Po aplikovani pripravy a zelenom novom PHPStan CI jobe je podklad pripraveny na code review. GitHub prepnout z draftu az po aplikovani patchu a vlozeni aktualneho popisu. Povolenie vydania zostava podmienene realnou instalaciou a integracnym smoke testom. Priprava nema ziadne zmeny odoslane do GitHubu ani vykonane produkcne API volania.
+Technicke podmienky na zacatie code review su splnene: priprava je zapracovana a aktualny CI je zeleny. Vlozit aktualny popis z `PR3-DESCRIPTION.md`, upravit nazov PR a prepnut ho z draftu na ready for review. Povolenie vydania zostava podmienene realnou instalaciou a integracnym smoke testom. V ramci overenia neboli vykonane produkcne API volania ani zmeny metadat PR.
