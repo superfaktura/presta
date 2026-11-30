@@ -37,6 +37,10 @@ $date = static fn (?\DateTimeImmutable $value): string => null === $value
         <?php endif; ?>
 
         <?php foreach ($states as $state): ?>
+            <?php
+            $status = $state->status();
+            $failureCode = null === $status ? null : $status->failureCode();
+            ?>
             <section style="margin-bottom: 20px;">
                 <h4>
                     <?= $label('invoice') ?> #<?= $escape((string) $state->invoice()->invoiceId()->value()) ?>
@@ -77,10 +81,10 @@ $date = static fn (?\DateTimeImmutable $value): string => null === $value
                     </p>
                 <?php endif; ?>
 
-                <?php if (null !== (null === $state->status() ? null : $state->status()->failureCode())): ?>
+                <?php if (null !== $failureCode): ?>
                     <p>
                         <?= $label('failure_code') ?>:
-                        <code><?= $escape($state->status()->failureCode()) ?></code>
+                        <code><?= $escape($failureCode) ?></code>
                     </p>
                 <?php endif; ?>
 

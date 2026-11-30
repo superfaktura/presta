@@ -28,7 +28,7 @@ final class PrestaShopDb
         $dbClass = 'Db';
         $getInstance = [$dbClass, 'getInstance'];
 
-        if (!class_exists($dbClass) || !is_callable($getInstance)) {
+        if (!class_exists($dbClass)) {
             throw new LogicException('PrestaShop Db::getInstance() is unavailable.');
         }
 
@@ -55,11 +55,35 @@ final class PrestaShopDb
         return true === ($this->execute)($sql);
     }
 
-    /** @return list<array<string, mixed>>|false */
+    /** @return list<array<string, scalar|null>>|false */
     public function fetchAll(string $sql)
     {
         $rows = ($this->executeS)($sql, true, false);
 
-        return is_array($rows) ? $rows : false;
+        if (!is_array($rows)) {
+            return false;
+        }
+
+        $result = [];
+
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                throw new LogicException('PrestaShop returned an invalid database row.');
+            }
+
+            $values = [];
+
+            foreach ($row as $field => $value) {
+                if (!is_string($field) || (!is_scalar($value) && null !== $value)) {
+                    throw new LogicException('PrestaShop returned an invalid database value.');
+                }
+
+                $values[$field] = $value;
+            }
+
+            $result[] = $values;
+        }
+
+        return $result;
     }
 }

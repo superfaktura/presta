@@ -45,7 +45,10 @@ final class CurlClient implements ClientInterface
         return $this->request('POST', $path, null, $fields);
     }
 
-    /** @param array<string, string>|null $formFields */
+    /**
+     * @param 'GET'|'POST' $method
+     * @param array<string, string>|null $formFields
+     */
     private function request(
         string $method,
         string $path,

@@ -1,0 +1,24 @@
+{
+    "name": "superfaktura/prestashop-module",
+    "description": "Development checks for the SuperFaktura PrestaShop module",
+    "type": "project",
+    "require": {
+        "php": "^7.4 || ^8.0"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "2.3.7"
+    },
+    "scripts": {
+        "analyse": "phpstan analyse --configuration=phpstan.neon.dist --no-progress --memory-limit=1G",
+        "test": [
+            "@php tests/integration/autoload-smoke.php",
+            "@php tests/integration/compatibility.php",
+            "@php tests/integration/check.php",
+            "@php tests/integration/real-client-wiring.php"
+        ],
+        "build": "@php tools/build-module.php"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

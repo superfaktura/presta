@@ -10,8 +10,9 @@ if ( !defined( '_PS_VERSION_' ) )
 
 class SuperFaktura extends Module
 {
-    private $_html = '';
+    private string $_html = '';
 
+    /** @var string|int|bool|null */
     public
         $email,
         $apikey,
@@ -165,7 +166,7 @@ class SuperFaktura extends Module
         }
     }
 
-    public function getContent()
+    public function getContent(): string
     {
         require_once __DIR__ . '/autoload.php';
 
@@ -229,7 +230,7 @@ class SuperFaktura extends Module
     }
 
     /** @param array{id_order?: int|string} $params */
-    public function hookDisplayAdminOrder($params): string
+    public function hookDisplayAdminOrder(array $params): string
     {
         require_once __DIR__ . '/autoload.php';
 
@@ -360,7 +361,7 @@ class SuperFaktura extends Module
     {
         require_once __DIR__ . '/autoload.php';
 
-        global $cookie;
+        $context = \Context::getContext();
 
         $labels = [
             'sandbox_notice' => $this->l('Doklady budú vystavované na Sandboxe'),
@@ -403,9 +404,9 @@ class SuperFaktura extends Module
 
         $this->_html .= (new \SuperFaktura\PrestaShop\Infrastructure\PrestaShop\ModuleConfigurationFormRenderer())
             ->render(
-                (string) ($_SERVER['REQUEST_URI'] ?? ''),
+                is_string($_SERVER['REQUEST_URI'] ?? null) ? $_SERVER['REQUEST_URI'] : '',
                 $values,
-                OrderState::getOrderStates((int) $cookie->id_lang),
+                OrderState::getOrderStates((int) $context->language->id),
                 $labels,
             );
     }
@@ -460,7 +461,7 @@ class SuperFaktura extends Module
         return new \SuperFaktura\PrestaShop\Infrastructure\PrestaShop\ModuleServiceFactory(
             (string) $this->version,
             (string) _PS_VERSION_,
-            (string) ($_SERVER['SERVER_NAME'] ?? ''),
+            is_string($_SERVER['SERVER_NAME'] ?? null) ? $_SERVER['SERVER_NAME'] : '',
         );
     }
 
@@ -497,7 +498,8 @@ class SuperFaktura extends Module
     }
 
 
-    public function hookNewOrder($params)
+    /** @param array{order?: Order, cart?: Cart} $params */
+    public function hookNewOrder(array $params): void
     {
         $order = $params['order'] ?? null;
         $cart = $params['cart'] ?? null;
@@ -515,7 +517,8 @@ class SuperFaktura extends Module
         $this->_createInvoice($order, $cart, $configuration);
     }
 
-    public function hookActionPaymentConfirmation($params)
+    /** @param array{id_order?: int|string} $params */
+    public function hookActionPaymentConfirmation(array $params): void
     {
         require_once __DIR__ . '/autoload.php';
 
@@ -552,7 +555,8 @@ class SuperFaktura extends Module
     }
 
 
-    public function hookActionOrderStatusUpdate($params)
+    /** @param array{id_order?: int|string, newOrderStatus?: OrderState} $params */
+    public function hookActionOrderStatusUpdate(array $params): void
     {
         $status = $params['newOrderStatus'] ?? null;
 

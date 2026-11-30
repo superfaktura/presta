@@ -285,4 +285,4 @@ foreach (['bin/poll-peppol.php', 'module-final.php', 'upgrade/upgrade-1.7.7.php'
     token_get_all(file_get_contents(dirname(__DIR__, 2) . '/superfaktura/' . ('module-final.php' === $file ? 'superfaktura.php' : $file)), TOKEN_PARSE);
     $assert(true, 'PHP syntax: ' . $file);
 }
-printf("PASS: %d new durable-polling checks; %d total including prior workflow on PHP %s. SQL evaluated on SQLite after MySQL syntax translation; named locks, HTTP and PrestaShop simulated. No live MySQL/shop/cron or full-project PHPStan.\n", $checks - $previousChecks, $checks, PHP_VERSION);
+printf("PASS: %d new durable-polling checks; %d total including prior workflow on PHP %s. SQL evaluated on SQLite after MySQL syntax translation; named locks, HTTP and PrestaShop simulated. No live MySQL/shop/cron; PHPStan is a separate command.\n", $checks - $previousChecks, $checks, PHP_VERSION);

@@ -9,6 +9,7 @@ use Carrier;
 use Cart;
 use Currency;
 use Customer;
+use InvalidArgumentException;
 use Order;
 use SuperFaktura\PrestaShop\Application\Dto\InvoiceCreationOptions;
 
@@ -81,6 +82,12 @@ final class InvoicePayloadBuilder
         Cart $cart,
         InvoiceCreationOptions $options
     ): array {
+        $orderId = $order->id;
+
+        if (null === $orderId || 0 >= $orderId) {
+            throw new InvalidArgumentException('A loaded order is required to create an invoice.');
+        }
+
         $customer = new Customer($cart->id_customer);
         $billing = new Address($cart->id_address_invoice);
         $delivery = new Address($cart->id_address_delivery);
@@ -102,9 +109,9 @@ final class InvoicePayloadBuilder
             'Invoice' => [
                 'import_type' => 'prestashop',
                 'type' => $options->invoiceType(),
-                'import_id' => $order->id,
-                'variable' => $options->useOrderIdAsVariable() ? $order->id : null,
-                'order_no' => $order->id,
+                'import_id' => $orderId,
+                'variable' => $options->useOrderIdAsVariable() ? $orderId : null,
+                'order_no' => $orderId,
                 'already_paid' => $options->alreadyPaid(),
                 'delivery_type' => $carrier->name ?? '',
                 'payment_type' => $this->payments->toApiPaymentType($payment),
@@ -217,7 +224,7 @@ final class InvoicePayloadBuilder
 
         $tax = $order->carrier_tax_rate ?? 0;
         $item = [
-            'name' => $carrier->name,
+            'name' => $carrier->name ?? '',
             'quantity' => 1,
             'unit' => 'ks',
             'unit_price' => $order->total_shipping / (1 + ($tax / 100)),

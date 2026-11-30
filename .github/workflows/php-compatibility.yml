@@ -8,6 +8,25 @@ permissions:
   contents: read
 
 jobs:
+  static-analysis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
+        with:
+          php-version: '8.2'
+          extensions: curl, dom, simplexml, zip
+          coverage: none
+          tools: composer:v2
+      - name: Install development tools
+        run: composer install --no-interaction --prefer-dist --no-scripts --no-plugins
+      - name: PHPStan level 9
+        run: composer analyse
+      - name: Build installable module
+        run: composer build
+
   compatibility:
     runs-on: ubuntu-latest
     strategy:

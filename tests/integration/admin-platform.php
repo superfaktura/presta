@@ -56,6 +56,7 @@ class Context
     public Employee $employee;
     public AdminCookie $cookie;
     public Link $link;
+    public Language $language;
     public static function getContext(): self { return self::$instance ??= new self(); }
 }
 
@@ -72,6 +73,7 @@ class ModuleAdminController
 
 class Language
 {
+    public int $id = 1;
     public static function getLanguages(bool $active = true): array
     {
         return [['id_lang' => 1], ['id_lang' => 2]];
@@ -113,5 +115,15 @@ class Tab
         if (!self::$deleteSuccess) { return false; }
         unset(self::$rows[$this->id]);
         return true;
+    }
+}
+
+class OrderState
+{
+    public static array $languageIds = [];
+    public static function getOrderStates(int $idLang): array
+    {
+        self::$languageIds[] = $idLang;
+        return [['id_order_state' => 8, 'name' => 'Refund']];
     }
 }

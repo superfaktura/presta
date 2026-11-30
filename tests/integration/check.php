@@ -41,6 +41,7 @@ $adminSetup = static function () use ($trackingSetup): array {
     $module->id = 9;
     $module->name = 'superfaktura';
     $module->version = '1.7.8';
+    $module->displayName = 'SuperFaktura';
     $engine->pdo->exec('CREATE TABLE ps_module_shop (id_module INTEGER NOT NULL, id_shop INTEGER NOT NULL)');
     $engine->pdo->exec('INSERT INTO ps_module_shop VALUES (9, 2), (9, 3)');
     $order = new OrderReference(2, 45);
@@ -50,6 +51,7 @@ $adminSetup = static function () use ($trackingSetup): array {
     $context->employee = new Employee();
     $context->cookie = new AdminCookie();
     $context->link = new Link();
+    $context->language = new Language();
     Context::$instance = $context;
     Access::$roles = [
         'ROLE_MOD_TAB_ADMINORDERS_READ' => true,
@@ -282,6 +284,18 @@ foreach ([
     token_get_all(file_get_contents(dirname(__DIR__, 2) . '/superfaktura/' . ('module-final.php' === $file ? 'superfaktura.php' : $file)), TOKEN_PARSE);
     $assert(true, 'PHP syntax: ' . $file);
 }
-printf("PASS: %d new admin/manual-status checks; %d total with prior workflow/polling on PHP %s. Real panel/controller/service/repository; core admin routing/permissions/CSRF APIs and HTTP simulated; SQL on translated SQLite. No live PrestaShop/MySQL or project-wide PHPStan.\n", $checks - $previousChecks, $checks, PHP_VERSION);
+// Configuration rendering uses the native context, without a legacy global cookie.
+[$module, $client, $peppol, $engine, $states, $order, $invoice, $context] = $adminSetup();
+unset($GLOBALS['cookie']);
+$context->language->id = 2;
+$_SERVER['REQUEST_URI'] = '/admin/index.php?configure=superfaktura&token=test';
+$html = $module->getContent();
+$assert(false !== strpos($html, 'name="send_peppol"') && 2 === end(OrderState::$languageIds), 'Configuration form uses the current language and keeps the Peppol toggle');
+$assert([] === $client->requests && [] === $peppol->requests, 'Opening configuration performs no API requests');
+$_SERVER['REQUEST_URI'] = [];
+$html = $module->getContent();
+$assert(false !== strpos($html, 'action=""'), 'Invalid server metadata cannot become an invalid form action');
+
+printf("PASS: %d new admin/manual-status checks; %d total with prior workflow/polling on PHP %s. Real panel/controller/service/repository; core admin routing/permissions/CSRF APIs and HTTP simulated; SQL on translated SQLite. No live PrestaShop/MySQL; PHPStan is a separate command.\n", $checks - $previousChecks, $checks, PHP_VERSION);
 
 ob_end_flush();

@@ -223,4 +223,27 @@ foreach (['module-final.php', 'src/Infrastructure/PrestaShop/InvoiceCreationOpti
     token_get_all(file_get_contents(dirname(__DIR__, 2) . '/superfaktura/' . ('module-final.php' === $file ? 'superfaktura.php' : $file)), TOKEN_PARSE);
     $assert(true, 'PHP syntax: ' . $file);
 }
+// Validate the database boundary instead of trusting arbitrary row values.
+$db = new \SuperFaktura\PrestaShop\Infrastructure\PrestaShop\PrestaShopDb();
+Db::$rows = [7 => ['id' => 1, 'amount' => '9.90', 'flag' => false, 'optional' => null]];
+$assert([['id' => 1, 'amount' => '9.90', 'flag' => false, 'optional' => null]] === $db->fetchAll('SELECT fixture'), 'Database rows are normalized into a typed list');
+Db::$rows = false;
+$assert(false === $db->fetchAll('SELECT fixture'), 'Database failures remain distinguishable from an empty result');
+foreach ([['invalid'], [['value' => new stdClass()]], [['value' => []]], [[0 => 'invalid-column']]] as $rows) {
+    Db::$rows = $rows;
+    $rejected = false;
+    try { $db->fetchAll('SELECT fixture'); }
+    catch (LogicException $exception) { $rejected = true; }
+    $assert($rejected, 'Invalid database shapes are rejected before hydration');
+}
+Db::$rows = [];
+$builder = new \SuperFaktura\PrestaShop\Infrastructure\PrestaShop\InvoicePayloadBuilder(
+    new \SuperFaktura\PrestaShop\Infrastructure\PrestaShop\InvoiceClientMapper(new \SuperFaktura\PrestaShop\Infrastructure\PrestaShop\LegacyCountryIdMapper()),
+    new \SuperFaktura\PrestaShop\Infrastructure\PrestaShop\PaymentMethodMapper(),
+);
+$rejected = false;
+try { $builder->build(new Order(9999), new Cart(1), $options); }
+catch (InvalidArgumentException $exception) { $rejected = true; }
+$assert($rejected, 'An unloaded order cannot produce a remote invoice payload');
+
 printf("PASS: %d checks on PHP %s. Actual PR sources; API client factories, PrestaShop core, HTTP and DB simulated. No live shop or MySQL validation.\n", $checks, PHP_VERSION);

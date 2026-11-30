@@ -13,7 +13,6 @@ use SuperFaktura\PrestaShop\Application\Dto\PeppolStatusPollResult;
 use SuperFaktura\PrestaShop\Application\Enum\PeppolStatusPollOutcome;
 use SuperFaktura\PrestaShop\Application\Exception\PeppolApiRejectedRequest;
 use SuperFaktura\PrestaShop\Application\Exception\SuperFakturaTransportException;
-use SuperFaktura\PrestaShop\Domain\Enum\PeppolSendStatus;
 use SuperFaktura\PrestaShop\Domain\ValueObject\OrderReference;
 use SuperFaktura\PrestaShop\Domain\ValueObject\PeppolOperationId;
 
@@ -93,11 +92,5 @@ final class PollPeppolInvoiceStatusHandler
 
             return null;
         }
-    }
-
-    private function isFinal(PeppolInvoiceStatus $status): bool
-    {
-        return PeppolSendStatus::failed() === $status->status()
-               || in_array($status->providerStatus(), ['accepted', 'rejected', 'failed_delivery'], true);
     }
 }

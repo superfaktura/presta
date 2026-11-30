@@ -205,6 +205,12 @@ final class DbPeppolStatusRepository implements PeppolStatusTrackingRepositoryIn
                 )
                 : null;
 
+            $pollOutcome = $row['poll_outcome'];
+
+            if (null !== $pollOutcome && !is_string($pollOutcome)) {
+                throw new RuntimeException('Invalid stored Peppol polling outcome.');
+            }
+
             $states[] = new OrderInvoicePeppolState(
                 $invoice,
                 $job,
@@ -215,7 +221,7 @@ final class DbPeppolStatusRepository implements PeppolStatusTrackingRepositoryIn
                 $this->readDate(
                     is_string($row['next_poll_at']) ? $row['next_poll_at'] : null,
                 ),
-                $this->readPollOutcome($row['poll_outcome']),
+                $this->readPollOutcome($pollOutcome),
                 is_string($row['last_error']) ? $row['last_error'] : null,
             );
         }

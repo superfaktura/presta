@@ -18,7 +18,7 @@ use SuperFaktura\PrestaShop\Infrastructure\PrestaShop\OrderInvoiceLogger;
 
 class AdminSuperFakturaPeppolController extends ModuleAdminController
 {
-    public function postProcess()
+    public function postProcess(): void
     {
         if (!$this->module instanceof SuperFaktura || 0 >= (int) $this->module->id) {
             $this->reject(403, 'Access denied.');
